@@ -4,24 +4,38 @@
     const firstJumpSurvivalChance = 0.95;
     const lastJumpSurvivalChance = 0.2;
     const animationDuration = 380;
+    const spriteLoadTimeout = 5000;
     const canvas = document.getElementById('canvasPokecross');
     const canvasContainer = canvas && canvas.parentElement;
     const startButton = document.getElementById('startGame');
     const crossButton = document.getElementById('crossButton');
     const exitButton = document.getElementById('exitButton');
     const stakeInput = document.getElementById('stakeAmount');
+    const allInButton = document.getElementById('allInButton');
     const betPanel = document.getElementById('gameBet');
     const availablePoints = document.getElementById('availablePoints');
     const status = document.getElementById('gameStatus');
     const gameStateLabel = document.getElementById('gameStateLabel');
+    const payoutAnimation = document.getElementById('payoutAnimation');
+    const payoutAmount = document.getElementById('payoutAmount');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const restartButton = document.getElementById('restartGame');
 
     if (!canvas || !canvasContainer || !startButton || !crossButton || !exitButton
-        || !stakeInput || !betPanel || !availablePoints || !status || !gameStateLabel) {
+        || !stakeInput || !allInButton || !betPanel || !availablePoints || !status || !gameStateLabel
+        || !payoutAnimation || !payoutAmount || !gameOverOverlay || !restartButton) {
         throw new Error('Pokecross is missing required game elements.');
     }
 
-    if (!window.PokemoPoints || !window.PokemoProfile || !window.PokeAPI) {
-        throw new Error('Pokecross requires the shared Pokémo profile and points services.');
+    if (!window.PokemoPoints || !window.PokemoProfile) {
+        throw new Error('Pokecross requires the shared Pokemo profile and points services.');
+    }
+    if (!window.PokemoStats || !window.PokemoAchievements || !window.PokemoProgression) {
+        throw new Error('Pokecross requires the shared statistics, achievements, and progression services.');
+    }
+
+    if (!window.PokemoAnimations) {
+        throw new Error('Pokecross requires the shared game animation service.');
     }
 
     const context = canvas.getContext('2d');
@@ -33,10 +47,13 @@
     let failedJump = null;
     let position = 0;
     let animation = null;
+    let fallAnimation = null;
     let pokemonImage = null;
     let pokemonReady = false;
     let currentStake = 0;
+    let roundRecorded = true;
 
+    // Used for field labels and payouts to calculate the reward multiplier.
     function multiplierFor(jump) {
         if (jump <= 0) {
             return 1;
@@ -45,21 +62,27 @@
         return Math.pow(circleCount, (jump - 1) / (circleCount - 1));
     }
 
+    // Called after each jump; squaring progress makes the early jumps easier.
     function survivalChanceFor(jump) {
         const progress = (jump - 1) / (circleCount - 1);
+        const easedProgress = progress * progress;
         return firstJumpSurvivalChance
-            * Math.pow(lastJumpSurvivalChance / firstJumpSurvivalChance, progress);
+            * Math.pow(lastJumpSurvivalChance / firstJumpSurvivalChance, easedProgress);
     }
 
+    // Formats multipliers for the canvas and game controls.
     function formatMultiplier(jump) {
         return Number(multiplierFor(jump).toFixed(2)).toString();
     }
 
-    function stakeForRound() {
+    // Reads and validates the stake entered before a round.
+    function stakeForRound(balance) {
         const stake = stakeInput.valueAsNumber;
-        return Number.isSafeInteger(stake) && stake > 0 ? stake : null;
+        return Number.isSafeInteger(stake) && stake > 0
+            && (stake % 10 === 0 || (allInSelected && stake === balance)) ? stake : null;
     }
 
+    // Calculates canvas dimensions and spacing for the current viewport.
     function getLayout() {
         const viewportWidth = canvasContainer.clientWidth;
         const height = canvasContainer.clientHeight;
@@ -81,15 +104,18 @@
         };
     }
 
+    // Maps a jump number to its horizontal canvas position.
     function xForPosition(jump, layout) {
         return layout.margin + jump * layout.spacing;
     }
 
+    // Draws the canvas background before the track and Pokémon.
     function drawBackground(layout) {
         context.fillStyle = '#f3edcf';
         context.fillRect(0, 0, layout.width, layout.height);
     }
 
+    // Draws the start-to-finish path behind the jump circles.
     function drawTrack(layout) {
         context.save();
         context.beginPath();
@@ -114,6 +140,7 @@
         context.restore();
     }
 
+    // Draws each multiplier circle and reveals passed or failed jumps.
     function drawCircles(layout) {
         const revealFailedCircle = gameState !== 'playing' && failedJump !== null;
 
@@ -166,22 +193,26 @@
         }
     }
 
-    function drawPokemon(x, layout, jumpHeight) {
+    // Draws the Pokémon sprite and its jump or fall position.
+    function drawPokemon(x, layout, jumpHeight, fallProgress) {
         const groundY = layout.centerY - layout.radius - 3;
         const spriteHeight = Math.min(132, layout.height * 0.34);
+        const fallOffset = fallProgress * Math.min(150, layout.height * 0.34);
+        const pokemonX = x + fallProgress * layout.radius * 0.75;
 
         context.save();
-        context.globalAlpha = animation ? 0.62 : 0.32;
+        context.globalAlpha = (animation ? 0.62 : 0.32) * (1 - fallProgress * 0.65);
         context.fillStyle = '#9fbd75';
         context.beginPath();
-        context.ellipse(x, groundY + 9, layout.radius * 0.8, 4, 0, 0, Math.PI * 2);
+        context.ellipse(pokemonX, groundY + 9 + fallOffset, layout.radius * 0.8, 4, 0, 0, Math.PI * 2);
         context.fill();
         context.restore();
 
         if (!pokemonImage) {
             context.save();
+            context.globalAlpha = 1 - fallProgress * 0.55;
             context.beginPath();
-            context.arc(x, groundY - 27 - jumpHeight, 18, 0, Math.PI * 2);
+            context.arc(pokemonX, groundY - 27 - jumpHeight + fallOffset, 18, 0, Math.PI * 2);
             context.fillStyle = 'rgba(132, 174, 87, 0.22)';
             context.fill();
             context.strokeStyle = 'rgba(106, 151, 66, 0.7)';
@@ -196,19 +227,22 @@
         context.save();
         context.shadowColor = 'rgba(99, 138, 58, 0.24)';
         context.shadowBlur = 12;
+        context.globalAlpha = 1 - fallProgress * 0.55;
+        context.translate(pokemonX, groundY - spriteHeight / 2 - jumpHeight + fallOffset);
+        context.rotate(fallProgress * Math.PI * 0.45);
         context.drawImage(
             pokemonImage,
-            x - spriteWidth / 2,
-            groundY - spriteHeight - jumpHeight,
+            -spriteWidth / 2,
+            -spriteHeight / 2,
             spriteWidth,
             spriteHeight
         );
         context.restore();
     }
 
-    function draw(now) {
+    // Redraws the complete game scene for the current animation frame.
+    function draw() {
         const layout = getLayout();
-        const currentTime = now === undefined ? performance.now() : now;
         context.clearRect(0, 0, layout.width, layout.height);
         drawBackground(layout);
         drawTrack(layout);
@@ -216,18 +250,23 @@
 
         let playerX = xForPosition(position, layout);
         let jumpHeight = 0;
+        let fallProgress = 0;
         if (animation) {
-            const progress = Math.min(1, (currentTime - animation.startedAt) / animationDuration);
+            const progress = animation.progress;
             const easedProgress = progress * progress * (3 - 2 * progress);
             playerX = xForPosition(animation.from, layout)
                 + (xForPosition(animation.to, layout) - xForPosition(animation.from, layout)) * easedProgress;
             jumpHeight = Math.sin(progress * Math.PI) * Math.min(78, layout.height * 0.22);
         }
+        if (fallAnimation) {
+            fallProgress = fallAnimation.progress;
+        }
         const cameraOffset = Math.max(0, playerX - layout.viewportWidth / 2);
         canvas.style.transform = `translate3d(${-cameraOffset}px, 0, 0)`;
-        drawPokemon(playerX, layout, jumpHeight);
+        drawPokemon(playerX, layout, jumpHeight, fallProgress);
     }
 
+    // Resizes the canvas for the viewport and device pixel ratio.
     function resizeCanvas() {
         const layout = getLayout();
         const pixelRatio = window.devicePixelRatio || 1;
@@ -238,32 +277,46 @@
         draw();
     }
 
+    // Updates buttons, balance, status text, and the round indicator.
     function updateInterface() {
         const isPlaying = gameState === 'playing';
+        const isRoundActive = isPlaying || gameState === 'losing' || gameState === 'cashing-out'
+            || gameState === 'game-over';
         const balance = window.PokemoPoints.getBalance();
-        const stake = stakeForRound();
+        const stake = stakeForRound(balance);
         const labels = {
-            loading: 'POKÉMON LÄDT',
+            loading: 'POKEMON LÄDT',
             ready: 'BEREIT',
             playing: 'RUN LÄUFT',
+            losing: 'ABSTURZ',
+            'cashing-out': 'GEWINN',
             lost: 'RUN BEENDET',
             'cashed-out': 'AUSGESTIEGEN',
+            won: 'ZIEL ERREICHT',
+            'game-over': 'GAME OVER',
             'load-error': 'OFFLINE'
         };
 
-        startButton.hidden = isPlaying;
+        startButton.hidden = isRoundActive;
         crossButton.hidden = !isPlaying;
         exitButton.hidden = !isPlaying;
-        betPanel.hidden = isPlaying;
-        availablePoints.textContent = balance.toLocaleString('de-DE');
+        betPanel.hidden = isRoundActive;
+        payoutAnimation.hidden = gameState !== 'cashing-out';
+        availablePoints.textContent = String(balance);
         stakeInput.max = String(Math.floor(balance));
+        allInButton.disabled = Math.floor(balance) < 1;
         startButton.disabled = gameState === 'loading'
             || (gameState !== 'load-error' && (!pokemonReady || stake === null || stake > balance));
         startButton.textContent = gameState === 'loading'
-            ? 'Pokémon wird geladen ...'
+            ? 'Pokemo wird geladen ...'
             : gameState === 'load-error'
-                ? 'Pokémon erneut laden'
+                ? 'Pokemo erneut laden'
                 : gameState === 'ready' ? 'Runde starten' : 'Neue Runde';
+        window.PokemoAnimations.setGameOverVisible(
+            gameOverOverlay,
+            gameState === 'game-over',
+            restartButton
+        );
         crossButton.disabled = Boolean(animation) || position >= circleCount;
         exitButton.disabled = Boolean(animation);
         exitButton.textContent = `Aussteigen (x${formatMultiplier(position)})`;
@@ -271,83 +324,102 @@
         gameStateLabel.dataset.state = gameState;
     }
 
+    // Gets available sprite URLs from the PokéAPI response.
     function spriteUrlsFor(pokemon) {
-        const sprites = pokemon.sprites || {};
-        const artwork = sprites.other && sprites.other['official-artwork'];
+        const sprites = pokemon && pokemon.sprites;
+        const artwork = sprites && sprites.other && sprites.other['official-artwork'];
         return [
             artwork && artwork.front_default,
-            sprites.front_default,
-            sprites.front_shiny
-        ].filter((url, index, urls) => url && urls.indexOf(url) === index);
+            sprites && sprites.front_default
+        ].filter(Boolean);
     }
 
+    // Tries the sprite URLs in order and rejects if none can be loaded.
     function loadSprite(urls, index) {
         if (index >= urls.length) {
-            return Promise.reject(new Error('No usable Pokémon sprite was returned by PokéAPI.'));
+            return Promise.reject(new Error('No usable Pokemo image was returned by PokeAPI.'));
         }
 
         return new Promise((resolve, reject) => {
             const image = new Image();
-            image.onload = () => resolve(image);
-            image.onerror = () => {
+            let timeout;
+            const tryNextSprite = () => {
+                window.clearTimeout(timeout);
+                image.onload = null;
+                image.onerror = null;
                 loadSprite(urls, index + 1).then(resolve, reject);
             };
+
+            image.onload = () => {
+                window.clearTimeout(timeout);
+                resolve(image);
+            };
+            image.onerror = tryNextSprite;
+            timeout = window.setTimeout(tryNextSprite, spriteLoadTimeout);
             image.src = urls[index];
         });
     }
 
-    function handlePokemonLoadError(error) {
-        console.error('Pokecross could not load its Pokémon.', error);
-        pokemonReady = false;
+    // Lets the round continue with a placeholder if sprite loading fails.
+    function handlePokemonSpriteError(error) {
+        console.warn('Pokecross could not load the Pokemo image; the game will continue without it.', error);
+        pokemonReady = true;
         pokemonImage = null;
-        gameState = 'load-error';
-        status.textContent = 'Das Pokémon konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.';
+        if (window.PokemoPoints.getBalance() === 0) {
+            enterGameOver();
+            return;
+        }
+        gameState = 'ready';
+        status.textContent = 'Das Pokemo-Bild konnte nicht geladen werden. Du kannst trotzdem spielen.';
         updateInterface();
         draw();
     }
 
+    // Loads the selected starter when the game opens or the profile changes.
     function loadPokemon() {
         gameState = 'loading';
         pokemonReady = false;
-        status.textContent = 'Ein Pokémon wird aus der PokéAPI geladen ...';
+        status.textContent = 'Dein Pokemo wird geladen ...';
         updateInterface();
         draw();
 
-        if (!window.PokeAPI || typeof window.PokeAPI.getPokemon !== 'function') {
-            handlePokemonLoadError(new Error('The shared PokeAPI client is not available.'));
-            return;
-        }
-
-        const pokemonId = window.PokemoProfile.getStarterPokemonId();
+        const pokemonId = window.PokemoProfile.getCurrentPokemonId();
         window.PokeAPI.getPokemon(pokemonId)
-            .then((pokemon) => loadSprite(spriteUrlsFor(pokemon), 0).then((image) => ({ pokemon, image })))
-            .then(({ pokemon, image }) => {
+            .then((pokemon) => loadSprite(spriteUrlsFor(pokemon), 0))
+            .then((image) => {
                 pokemonImage = image;
                 pokemonReady = true;
+                if (window.PokemoPoints.getBalance() === 0) {
+                    enterGameOver();
+                    return;
+                }
                 gameState = 'ready';
-                status.textContent = 'Dein Pokémon ist bereit. Wie weit traust du dich?';
+                status.textContent = 'Dein Pokemo ist bereit. Wie weit traust du dich?';
                 updateInterface();
                 draw();
             })
-            .catch(handlePokemonLoadError);
+            .catch(handlePokemonSpriteError);
     }
 
+    // Validates the stake, deducts it, and starts a fresh round.
     function startGame() {
         if (!pokemonReady) {
             return;
         }
 
-        const stake = stakeForRound();
         const balance = window.PokemoPoints.getBalance();
+        const stake = stakeForRound(balance);
         if (stake === null || stake > balance) {
-            status.textContent = 'Der Einsatz muss eine positive ganze Zahl sein und darf dein Guthaben nicht überschreiten.';
+            status.textContent = 'Der Einsatz muss ein Vielfaches von 10 oder dein gesamtes Guthaben sein.';
             updateInterface();
             stakeInput.focus();
             return;
         }
 
         currentStake = stake;
+        allInSelected = false;
         window.PokemoPoints.setBalance(balance - currentStake);
+        roundRecorded = false;
         failedJump = null;
         position = 0;
         animation = null;
@@ -358,47 +430,72 @@
         draw();
     }
 
+    // Resolves a completed jump and starts the loss animation when needed.
     function finishJump(nextPosition) {
         position = nextPosition;
         animation = null;
 
         if (Math.random() >= survivalChanceFor(position)) {
             failedJump = position;
-            gameState = 'lost';
-            status.textContent = `Bei Sprung ${position} bist du abgestürzt. Deine Überlebenschance lag bei ${Math.round(survivalChanceFor(position) * 100)} %. Dein Einsatz von ${currentStake} Pokémo-Punkten ist verloren.`;
-        } else if (position === circleCount) {
-            status.textContent = `Ziel erreicht! Dein Multiplikator steht bei x${formatMultiplier(position)}. Du kannst jetzt aussteigen.`;
-        } else {
-            status.textContent = `Sicher gelandet! Überlebenschance beim nächsten Sprung: ${Math.round(survivalChanceFor(position + 1) * 100)} %.`;
+            gameState = 'losing';
+            status.textContent = `Bei Sprung ${position} bist du abgestürzt. Deine Überlebenschance lag bei ${Math.round(survivalChanceFor(position) * 100)} %. Dein Einsatz von ${currentStake} Pokemo-Punkten ist verloren.`;
+            animateFall();
+            return;
         }
 
+        window.PokemoAchievements.recordPokecrossProgress(position);
+        if (position === circleCount) {
+            exitGame();
+            return;
+        }
+
+        status.textContent = `Sicher gelandet! Überlebenschance beim nächsten Sprung: ${Math.round(survivalChanceFor(position + 1) * 100)} %.`;
         updateInterface();
         draw();
-        if (gameState === 'lost') {
-            stakeInput.focus();
-        }
     }
 
+    // Animates the Pokémon falling after an unsafe jump.
+    function animateFall() {
+        fallAnimation = {
+            progress: 0
+        };
+        updateInterface();
+
+        window.PokemoAnimations.animateFall((progress) => {
+            fallAnimation.progress = progress;
+            draw();
+        }, () => {
+            fallAnimation = null;
+            gameState = 'lost';
+            recordCompletedRound(false, 0, true);
+            if (window.PokemoPoints.getBalance() === 0) {
+                enterGameOver();
+                return;
+            }
+            updateInterface();
+            draw();
+            stakeInput.focus();
+        });
+    }
+
+    // Animates one jump, then passes its result to finishJump().
     function animateJump(nextPosition) {
         animation = {
             from: position,
             to: nextPosition,
-            startedAt: performance.now()
+            progress: 0
         };
         updateInterface();
 
-        function frame(now) {
-            draw(now);
-            if (now - animation.startedAt < animationDuration) {
-                requestAnimationFrame(frame);
-                return;
-            }
+        window.PokemoAnimations.animateProgress(animationDuration, (progress) => {
+            animation.progress = progress;
+            draw();
+        }, () => {
             finishJump(nextPosition);
-        }
-
-        requestAnimationFrame(frame);
+        });
     }
 
+    // Handles the Cross button and starts the next jump.
     function cross() {
         if (gameState !== 'playing' || animation || position >= circleCount) {
             return;
@@ -406,18 +503,77 @@
         animateJump(position + 1);
     }
 
+    // Pays out the current multiplier when the player exits or reaches the goal.
     function exitGame() {
         if (gameState !== 'playing' || animation) {
             return;
         }
 
-        gameState = 'cashed-out';
+        const hasWon = position === circleCount;
         const payout = Number((currentStake * multiplierFor(position)).toFixed(1));
+        const multiplier = formatMultiplier(position);
+        gameState = 'cashing-out';
+        payoutAmount.textContent = '+0';
+        status.textContent = hasWon
+            ? 'Ziel erreicht! Die Auszahlung wird angezeigt.'
+            : `Du steigst mit x${multiplier} aus. Dein Gewinn wird angezeigt.`;
+        status.setAttribute('aria-live', 'off');
         window.PokemoPoints.setBalance(window.PokemoPoints.getBalance() + payout);
-        status.textContent = `Du steigst mit x${formatMultiplier(position)} aus und erhältst ${payout.toLocaleString('de-DE')} Pokémo-Punkte.`;
         updateInterface();
         draw();
-        stakeInput.focus();
+        animatePayout(payout, multiplier, hasWon);
+    }
+
+    function recordCompletedRound(won, earnedPoints, wasLoss) {
+        if (!roundRecorded) {
+            roundRecorded = true;
+            window.PokemoStats.completeRound(won, earnedPoints);
+            window.PokemoProgression.completeGame(wasLoss);
+            return true;
+        }
+        return false;
+    }
+
+    // Counts up the payout display and finishes the cash-out state.
+    function animatePayout(payout, multiplier, hasWon) {
+        window.PokemoAnimations.animatePayout(payoutAmount, payout, () => {
+            gameState = 'cashed-out';
+            if (hasWon) {
+                gameState = 'won';
+            }
+            recordCompletedRound(hasWon, payout, false);
+            status.setAttribute('aria-live', 'polite');
+            status.textContent = hasWon
+                ? `Ziel erreicht! Du erhältst ${payout.toLocaleString('de-DE')} Pokemo-Punkte (x${multiplier}).`
+                : `Du steigst mit x${multiplier} aus und erhältst ${payout.toLocaleString('de-DE')} Pokemo-Punkte.`;
+            updateInterface();
+            draw();
+            stakeInput.focus();
+        });
+    }
+
+    function enterGameOver() {
+        gameState = 'game-over';
+        position = 0;
+        failedJump = null;
+        animation = null;
+        fallAnimation = null;
+        currentStake = 0;
+        stakeInput.value = '10';
+        canvas.style.transform = 'translate3d(0, 0, 0)';
+        window.PokemoPoints.reset();
+        window.PokemoProfile.reset();
+        status.textContent = 'Game Over. Dein Spielstand wurde zurückgesetzt.';
+        updateInterface();
+        draw();
+    }
+
+    function restartGame() {
+        if (gameState !== 'game-over') {
+            return;
+        }
+
+        loadPokemon();
     }
 
     startButton.addEventListener('click', () => {
@@ -429,10 +585,31 @@
     });
     crossButton.addEventListener('click', cross);
     exitButton.addEventListener('click', exitGame);
-    stakeInput.addEventListener('input', updateInterface);
+    window.PokemoAnimations.bindAllInButton(
+        allInButton,
+        stakeInput,
+        () => window.PokemoPoints.getBalance(),
+        () => {
+            allInSelected = true;
+            updateInterface();
+        }
+    );
+    restartButton.addEventListener('click', restartGame);
+    stakeInput.addEventListener('input', () => {
+        allInSelected = false;
+        updateInterface();
+    });
     window.addEventListener('pokemo-points-change', updateInterface);
     window.addEventListener('pokemo-starter-change', () => {
-        if (gameState !== 'playing') {
+        if (gameState !== 'playing' && gameState !== 'game-over') {
+            loadPokemon();
+        }
+    });
+    window.addEventListener('pokemo-progression-change', (event) => {
+        if (event.detail.formChanged
+            && gameState !== 'playing'
+            && gameState !== 'game-over'
+            && !(gameState === 'lost' && window.PokemoPoints.getBalance() === 0)) {
             loadPokemon();
         }
     });

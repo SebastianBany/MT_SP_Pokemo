@@ -235,6 +235,8 @@
 }
 
 .state-chip[data-state="lost"],
+.state-chip[data-state="game-over"],
+.state-chip[data-state="losing"],
 .state-chip[data-state="load-error"] {
   border-color: rgba(255, 111, 121, 0.4);
   color: #ff8e96;
@@ -243,6 +245,11 @@
 .state-chip[data-state="cashed-out"] {
   border-color: rgba(127, 157, 255, 0.4);
   color: #a5b4ff;
+}
+
+.state-chip[data-state="cashing-out"] {
+  border-color: rgba(255, 219, 118, 0.45);
+  color: #ffdf86;
 }
 
 .canvas-container {
@@ -557,6 +564,7 @@
   .pokecross-button,
   .progress-track > span {
     transition: none;
+    animation: none;
   }
 }
 
@@ -712,6 +720,7 @@
 .pokecross-button-exit:hover:not(:disabled) {
   background: #edda91;
 }
+
 
 .pokecross-button:focus-visible {
   outline-color: #8eb45b;
