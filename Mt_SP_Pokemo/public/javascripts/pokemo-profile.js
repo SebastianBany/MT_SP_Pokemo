@@ -3,6 +3,11 @@
     const defaultStarterPokemonId = starterPokemonIds[0];
     const storageKey = 'pokemoStarterPokemonId';
     let starterPokemon = [];
+    const profilePokemonById = new Map();
+
+    if (!global.PokemoProgression) {
+        throw new Error('The Pokemo profile requires the shared progression service.');
+    }
 
     function getStarterPokemonId() {
         const savedId = localStorage.getItem(storageKey);
@@ -23,7 +28,7 @@
 
     function setStarterPokemonId(pokemonId) {
         if (!starterPokemonIds.includes(pokemonId)) {
-            throw new RangeError('Choose one of the three starter Pokémon.');
+            throw new RangeError('Wähle eines der drei Starter-Pokemos.');
         }
 
         localStorage.setItem(storageKey, String(pokemonId));
@@ -31,6 +36,10 @@
             detail: pokemonId
         }));
         renderProfilePokemon();
+    }
+
+    function getCurrentPokemonId() {
+        return global.PokemoProgression.getActivePokemonId(getStarterPokemonId());
     }
 
     function getPokemonImage(pokemon) {
@@ -45,12 +54,27 @@
             return;
         }
 
-        const pokemonId = getStarterPokemonId();
-        const pokemon = starterPokemon.find((item) => item.id === pokemonId);
-        if (!pokemon) {
+        const pokemonId = getCurrentPokemonId();
+        const pokemon = starterPokemon.find((item) => item.id === pokemonId)
+            || profilePokemonById.get(pokemonId);
+        if (pokemon) {
+            applyProfilePokemon(button, image, pokemon);
             return;
         }
 
+        PokeAPI.getPokemon(pokemonId)
+            .then((loadedPokemon) => {
+                profilePokemonById.set(pokemonId, loadedPokemon);
+                if (getCurrentPokemonId() === pokemonId) {
+                    applyProfilePokemon(button, image, loadedPokemon);
+                }
+            })
+            .catch((error) => {
+                console.error('Das Profil-Pokémon konnte nicht von der PokéAPI geladen werden.', error);
+            });
+    }
+
+    function applyProfilePokemon(button, image, pokemon) {
         image.src = getPokemonImage(pokemon);
         image.alt = pokemon.name;
         image.hidden = false;
@@ -81,7 +105,7 @@
             renderStarterPokemon();
         } catch (error) {
             document.getElementById('pokemonCount').textContent =
-                'Starter-Pokemos konnten nicht von der PokéAPI geladen werden.';
+                'Starter-Pokemos konnten nicht geladen werden.';
         }
     }
 
@@ -135,6 +159,7 @@
     global.PokemoProfile = Object.freeze({
         starterPokemonIds,
         getStarterPokemonId,
+        getCurrentPokemonId,
         setStarterPokemonId,
         reset
     });
@@ -150,7 +175,7 @@
                 renderProfilePokemon();
             })
             .catch((error) => {
-                console.error('Das Profil-Pokémon konnte nicht von der PokéAPI geladen werden.', error);
+                console.error('Das Pokemo-Profil konnte nicht geladen werden.', error);
             });
 
         const picker = document.getElementById('pokemonPicker');
@@ -163,4 +188,5 @@
         }
     });
 
+    global.addEventListener('pokemo-progression-change', renderProfilePokemon);
 })(window);
