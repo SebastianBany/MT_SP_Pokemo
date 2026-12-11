@@ -1,6 +1,5 @@
 (function (global) {
-    const starterPokemonIds = Object.freeze([1, 4, 7]);
-    const defaultStarterPokemonId = starterPokemonIds[0];
+    const defaultStarterPokemonId = 1;
     const storageKey = 'pokemoStarterPokemonId';
     let starterPokemon = [];
     const profilePokemonById = new Map();
@@ -157,7 +156,6 @@
     }
 
     global.PokemoProfile = Object.freeze({
-        starterPokemonIds,
         getStarterPokemonId,
         getCurrentPokemonId,
         setStarterPokemonId,
