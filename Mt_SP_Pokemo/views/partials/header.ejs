@@ -43,23 +43,25 @@
 			</div>
 
 			<details class="egg-odds">
-				<summary>Varianten anzeigen</summary>
-				<div class="egg-variants" aria-label="Varianten-Wahrscheinlichkeiten">
-					<span><b>Normal:</b> 97 %</span>
-					<span><b>Shiny:</b> 2 %</span>
-					<span><b>Golden:</b> 0,8 %</span>
-					<span><b>Diamond:</b> 0,15 %</span>
-					<span><b>Rainbow:</b> 0,04 %</span>
-					<span><b>Shadow:</b> 0,01 %</span>
+				<summary>Wahrscheinlichkeiten anzeigen</summary>
+				<div class="egg-rarities" aria-label="Seltenheits-Wahrscheinlichkeiten">
+					<% eggRarityOdds.forEach(function (rarity) { %>
+						<span style="--rarity-color: <%= rarity.color %>;">
+							<b><%= rarity.name %>:</b>
+							<%= (rarity.chance / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 }) %> %
+							<small>(<%= rarity.pokemonCount %> Pokémon)</small>
+						</span>
+					<% }); %>
 				</div>
-				<p class="egg-source">Datenquelle: PokéAPI. Shiny-/Shadow-Verfügbarkeit: PoGoAPI. Farbvarianten sind spielintern.</p>
+				<p class="egg-source">Die Seltenheit bestimmt die Ziehchance; optische Varianten sind fest den Pokémon zugeordnet. Shiny-Bildverfügbarkeit: PoGoAPI.</p>
 			</details>
 
 			<div class="egg-result-area">
-				<div class="egg-animation" id="eggAnimation" aria-hidden="true">
-					<img class="egg-icon large" src="/images/pokemon-egg.png" alt="">
+				<div class="egg-animation" id="eggAnimation">
+					<img class="egg-icon large" id="eggSpinnerImage" src="/images/pokemon-egg.png" alt="">
+					<img class="egg-pokemon-image" id="eggPokemonImage" src="" alt="" hidden>
+					<span class="egg-roulette-name" id="eggRouletteName" aria-hidden="true" hidden></span>
 				</div>
-				<img class="egg-pokemon-image" id="eggPokemonImage" src="" alt="" hidden>
 				<h3 class="egg-pokemon-name" id="eggPokemonName"></h3>
 				<p class="egg-variant" id="eggVariant"></p>
 				<p class="egg-message" id="eggMessage" role="status" aria-live="polite">Klicke auf das Ei, um ein Pokemo zu ziehen!</p>

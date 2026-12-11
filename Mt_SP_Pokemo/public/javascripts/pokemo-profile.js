@@ -1,6 +1,6 @@
 (function (global) {
-    const starterPokemonIds = Object.freeze([1, 4, 7]);
-    const defaultStarterPokemonId = starterPokemonIds[0];
+    const defaultStarterPokemonId = 1;
+    const starterPokemonIds = [1, 4, 7];
     const storageKey = 'pokemoStarterPokemonId';
     let starterPokemon = [];
     const profilePokemonById = new Map();
@@ -153,11 +153,11 @@
     global.closePokemonPicker = closePokemonPicker;
 
     function reset() {
+        global.PokemoProgression.reset();
         setStarterPokemonId(defaultStarterPokemonId);
     }
 
     global.PokemoProfile = Object.freeze({
-        starterPokemonIds,
         getStarterPokemonId,
         getCurrentPokemonId,
         setStarterPokemonId,
