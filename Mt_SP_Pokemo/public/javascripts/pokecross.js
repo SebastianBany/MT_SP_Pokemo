@@ -30,6 +30,9 @@
     if (!window.PokemoPoints || !window.PokemoProfile) {
         throw new Error('Pokecross requires the shared Pokemo profile and points services.');
     }
+    if (!window.PokemoEggCollection) {
+        throw new Error('Pokecross requires the shared Pokémon egg collection service.');
+    }
     if (!window.PokemoStats || !window.PokemoAchievements || !window.PokemoProgression) {
         throw new Error('Pokecross requires the shared statistics, achievements, and progression services.');
     }
@@ -563,9 +566,21 @@
         canvas.style.transform = 'translate3d(0, 0, 0)';
         window.PokemoPoints.reset();
         window.PokemoProfile.reset();
-        status.textContent = 'Game Over. Dein Spielstand wurde zurückgesetzt.';
+        status.textContent = 'Game Over. Punkte, Pokémon, XP und Legendäre werden zurückgesetzt ...';
         updateInterface();
         draw();
+        window.PokemoEggCollection.reset()
+            .then(() => {
+                if (gameState === 'game-over') {
+                    status.textContent = 'Game Over. Punkte, Pokémon, XP und Legendäre wurden zurückgesetzt.';
+                }
+            })
+            .catch((error) => {
+                console.error('Die Legendär-Sammlung konnte bei Game Over nicht zurückgesetzt werden.', error);
+                if (gameState === 'game-over') {
+                    status.textContent = 'Game Over. Punkte, Pokémon und XP wurden zurückgesetzt, aber die Legendäre konnten nicht gelöscht werden.';
+                }
+            });
     }
 
     function restartGame() {
