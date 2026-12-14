@@ -6,6 +6,18 @@ const router = express.Router();
 const cookieName = 'pokemoEggPlayer';
 const cookieMaxAge = 60 * 60 * 24 * 365;
 
+router.get('/pool', async (request, response) => {
+    try {
+        const pool = await eggService.getHatchPool();
+        response.json(pool);
+    } catch (error) {
+        console.error('The Pokémon egg pool could not be loaded.', error);
+        response.status(503).json({
+            error: 'Die möglichen Ei-Pokémon konnten gerade nicht geladen werden.'
+        });
+    }
+});
+
 function getPlayerId(request, response) {
     const cookieHeader = request.headers.cookie || '';
     const savedCookie = cookieHeader.split(';')
@@ -57,6 +69,25 @@ router.get('/collection', async (request, response) => {
         console.error('The Pokémon collection could not be loaded.', error);
         response.status(503).json({
             error: 'Deine Sammlung konnte gerade nicht geladen werden.'
+        });
+    }
+});
+
+router.delete('/collection', async (request, response) => {
+    if (request.get('X-Pokemo-Request') !== 'egg-reset') {
+        response.status(403).json({ error: 'Diese Sammlungsanfrage wurde abgelehnt.' });
+        return;
+    }
+
+    const playerId = getPlayerId(request, response);
+
+    try {
+        await eggService.resetCollection(playerId);
+        response.status(204).end();
+    } catch (error) {
+        console.error('The Pokémon collection could not be reset.', error);
+        response.status(503).json({
+            error: 'Deine Legendär-Sammlung konnte gerade nicht zurückgesetzt werden.'
         });
     }
 });

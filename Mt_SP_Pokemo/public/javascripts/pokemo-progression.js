@@ -58,6 +58,20 @@
         return { ...readProgress() };
     }
 
+    function reset() {
+        const previousLevel = readProgress().level;
+        global.localStorage.removeItem(storageKey);
+        const progress = readProgress();
+        render();
+        global.dispatchEvent(new CustomEvent('pokemo-progression-change', {
+            detail: {
+                ...progress,
+                formChanged: previousLevel !== progress.level
+            }
+        }));
+        return { ...progress };
+    }
+
     function getActivePokemonId(starterPokemonId) {
         const line = evolutionLines.get(starterPokemonId);
         if (!line) {
@@ -109,7 +123,8 @@
     global.PokemoProgression = Object.freeze({
         completeGame,
         getActivePokemonId,
-        getProgress
+        getProgress,
+        reset
     });
     global.addEventListener('storage', (event) => {
         if (event.key === storageKey) {

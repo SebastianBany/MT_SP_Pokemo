@@ -12,20 +12,63 @@ const pokemonCsvUrl = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/
 const pokemonGoApiUrl = 'https://pogoapi.net/api/v1/';
 
 const hatchRarityOdds = Object.freeze([
-    { id: 'legendary', name: 'Legendär', chance: 10000, color: '#d5a500' }
+    { id: 'common', name: 'Common', chance: 6000, color: '#808080' },
+    { id: 'uncommon', name: 'Uncommon', chance: 2500, color: '#4caf50' },
+    { id: 'rare', name: 'Rare', chance: 1000, color: '#2196f3' },
+    { id: 'epic', name: 'Epic', chance: 450, color: '#9c27b0' },
+    { id: 'legendary', name: 'Legendary', chance: 50, color: '#d5a500' }
 ]);
 
-const variantOdds = Object.freeze([
-    { id: 'normal', name: 'Normal', chance: 9700 },
-    { id: 'shiny', name: 'Shiny', chance: 200 },
-    { id: 'golden', name: 'Golden', chance: 80 },
-    { id: 'diamond', name: 'Diamond', chance: 15 },
-    { id: 'rainbow', name: 'Rainbow', chance: 4 },
-    { id: 'shadow', name: 'Shadow', chance: 1 }
-]);
+const legendaryVariantPools = Object.freeze({
+    normal: Object.freeze([
+        'articuno', 'moltres', 'regirock', 'regice', 'registeel', 'uxie', 'mesprit',
+        'azelf', 'heatran', 'cobalion', 'terrakion', 'virizion', 'tornadus-incarnate',
+        'thundurus-incarnate', 'landorus-incarnate', 'type-null', 'tapu-koko', 'tapu-lele',
+        'tapu-bulu', 'tapu-fini', 'regieleki', 'regidrago'
+    ]),
+    shiny: Object.freeze([
+        'zapdos', 'raikou', 'entei', 'suicune', 'latias', 'latios', 'cresselia',
+        'reshiram', 'kyurem', 'zygarde-50', 'zacian', 'zamazenta', 'koraidon',
+        'ogerpon', 'terapagos'
+    ]),
+    golden: Object.freeze([
+        'mewtwo', 'lugia', 'regigigas', 'solgaleo', 'lunala', 'necrozma', 'eternatus',
+        'miraidon'
+    ]),
+    diamond: Object.freeze(['kyogre', 'groudon', 'dialga', 'palkia', 'zekrom']),
+    rainbow: Object.freeze(['ho-oh', 'rayquaza', 'xerneas']),
+    shadow: Object.freeze(['giratina-altered', 'yveltal'])
+});
+
+// Ranked by base-stat total, with lower Pokédex IDs first when totals tie.
+const pokemonRarityPools = Object.freeze({
+    common: Object.freeze([
+        'suicune', 'regirock', 'regice', 'registeel', 'uxie', 'mesprit', 'azelf',
+        'cresselia', 'cobalion', 'terrakion', 'virizion', 'tornadus-incarnate',
+        'thundurus-incarnate', 'regieleki', 'regidrago', 'tapu-koko', 'tapu-lele',
+        'tapu-bulu', 'tapu-fini', 'ogerpon', 'type-null', 'terapagos'
+    ]),
+    uncommon: Object.freeze([
+        'miraidon', 'kyurem', 'zacian', 'zamazenta', 'latias', 'latios', 'heatran',
+        'landorus-incarnate', 'zygarde-50', 'necrozma', 'articuno', 'zapdos',
+        'moltres', 'raikou', 'entei'
+    ]),
+    rare: Object.freeze([
+        'xerneas', 'yveltal', 'solgaleo', 'lunala', 'kyogre', 'groudon', 'regigigas',
+        'koraidon'
+    ]),
+    epic: Object.freeze([
+        'ho-oh', 'rayquaza', 'dialga', 'palkia', 'giratina-altered', 'reshiram', 'zekrom'
+    ]),
+    legendary: Object.freeze(['eternatus', 'mewtwo', 'lugia'])
+});
 
 const duplicateBonuses = Object.freeze({
-    legendary: 100
+    common: 500,
+    uncommon: 500,
+    rare: 500,
+    epic: 500,
+    legendary: 500
 });
 
 let catalogPromise;
@@ -38,8 +81,17 @@ function sumOdds(odds) {
 }
 
 function checkOdds() {
-    if (sumOdds(hatchRarityOdds) !== 10000 || sumOdds(variantOdds) !== 10000) {
-        throw new Error('Legendary and variant chances must each add up to 100%.');
+    if (sumOdds(hatchRarityOdds) !== 10000) {
+        throw new Error('Rarity chances must add up to 100%.');
+    }
+
+    const variantNames = Object.values(legendaryVariantPools).flat();
+    const rarityNames = Object.values(pokemonRarityPools).flat();
+    if (new Set(variantNames).size !== variantNames.length
+        || new Set(rarityNames).size !== rarityNames.length
+        || variantNames.length !== rarityNames.length
+        || variantNames.some((name) => !rarityNames.includes(name))) {
+        throw new Error('Every hatchable Pokémon must have exactly one rarity and variant assignment.');
     }
 }
 
@@ -234,6 +286,9 @@ function getImages(pokemon) {
 
 function formatRarity(rarityId, poolSize) {
     const rarity = hatchRarityOdds.find((item) => item.id === rarityId);
+    if (!rarity) {
+        throw new Error(`Unknown Pokémon rarity: ${rarityId}`);
+    }
     return {
         id: rarity.id,
         name: rarity.name,
@@ -244,48 +299,87 @@ function formatRarity(rarityId, poolSize) {
 }
 
 function formatVariant(variantId) {
-    const variant = variantOdds.find((item) => item.id === variantId);
+    const variantNames = {
+        normal: 'Normal',
+        shiny: 'Shiny',
+        golden: 'Golden',
+        diamond: 'Diamond',
+        rainbow: 'Rainbow',
+        shadow: 'Shadow'
+    };
+    const name = variantNames[variantId];
+    if (!name) {
+        throw new Error(`Unknown legendary variant: ${variantId}`);
+    }
     return {
-        id: variant.id,
-        name: variant.name,
-        chancePercent: variant.chance / 100
+        id: variantId,
+        name: name
     };
 }
 
-function getVariantResult(requestedVariant, shinyAvailable, shadowAvailable) {
-    let variant = requestedVariant;
-    let fallbackMessage = '';
-
-    if (requestedVariant.id === 'shiny' && !shinyAvailable) {
-        variant = variantOdds[0];
-        fallbackMessage = 'Shiny ist für dieses Pokemo derzeit nicht verfügbar. Es wurde Normal vergeben.';
-    } else if (requestedVariant.id === 'shadow' && !shadowAvailable) {
-        variant = variantOdds[0];
-        fallbackMessage = 'Shadow ist für dieses Pokemo nicht in den GO-Daten gelistet. Es wurde Normal vergeben.';
-    }
-
-    let effectiveChance = variant.chance;
-    if (variant.id === 'normal') {
-        effectiveChance = variantOdds[0].chance;
-        if (!shinyAvailable) {
-            effectiveChance += variantOdds.find((item) => item.id === 'shiny').chance;
-        }
-        if (!shadowAvailable) {
-            effectiveChance += variantOdds.find((item) => item.id === 'shadow').chance;
-        }
-    }
-
+function getVariantResult(variant, shinyAvailable) {
+    const fallbackMessage = variant.id === 'shiny' && !shinyAvailable
+        ? 'Das Shiny-Bild ist nicht verfügbar. Das Standardbild wird mit dem Shiny-Effekt angezeigt.'
+        : '';
     return {
         variant: variant,
-        fallbackMessage: fallbackMessage,
-        effectiveChance: effectiveChance
+        fallbackMessage: fallbackMessage
     };
 }
 
-async function getLegendaryPokemon(catalog) {
-    const pool = getLegendaryPool(catalog);
+function getAssignedPokemonPool(pool, assignments, assignmentId, assignmentType) {
+    if (!Object.prototype.hasOwnProperty.call(assignments, assignmentId)) {
+        throw new Error(`Unknown Pokémon ${assignmentType}: ${assignmentId}`);
+    }
+
+    const assignmentByName = new Map();
+    Object.entries(assignments).forEach(([assignedId, names]) => {
+        names.forEach((name) => {
+            if (assignmentByName.has(name)) {
+                throw new Error(`Legendary Pokémon ${name} has multiple ${assignmentType} assignments.`);
+            }
+            assignmentByName.set(name, assignedId);
+        });
+    });
+
+    const unassignedPokemon = pool.filter((pokemon) => !assignmentByName.has(pokemon.name));
+    if (unassignedPokemon.length > 0) {
+        throw new Error(
+            `Legendary Pokémon have no ${assignmentType} assignment: ${unassignedPokemon.map((pokemon) => pokemon.name).join(', ')}.`
+        );
+    }
+
+    return pool.filter((pokemon) => assignmentByName.get(pokemon.name) === assignmentId);
+}
+
+function getLegendaryVariantPool(pool, variantId) {
+    return getAssignedPokemonPool(pool, legendaryVariantPools, variantId, 'variant');
+}
+
+function getPokemonRarityPool(pool, rarityId) {
+    return getAssignedPokemonPool(pool, pokemonRarityPools, rarityId, 'rarity');
+}
+
+function getPokemonVariant(pokemonName) {
+    const assignment = Object.entries(legendaryVariantPools)
+        .find(([, names]) => names.includes(pokemonName));
+    if (!assignment) {
+        throw new Error(`Legendary Pokémon ${pokemonName} has no variant assignment.`);
+    }
+    return formatVariant(assignment[0]);
+}
+
+function getHatchableLegendaryPool(catalog) {
+    const assignedNames = new Set(Object.values(legendaryVariantPools).flat());
+    return getLegendaryPool(catalog)
+        .filter((pokemon) => assignedNames.has(pokemon.name));
+}
+
+async function getPokemonForRarity(catalog, rarityId) {
+    const fullPool = getHatchableLegendaryPool(catalog);
+    const pool = getPokemonRarityPool(fullPool, rarityId);
     if (!Array.isArray(pool) || pool.length === 0) {
-        throw new Error('No legendary Pokémon are available.');
+        throw new Error(`No legendary Pokémon are assigned to the ${rarityId} rarity.`);
     }
 
     const firstIndex = crypto.randomInt(pool.length);
@@ -296,7 +390,12 @@ async function getLegendaryPokemon(catalog) {
             const details = await getPokemonDetails(entry.id);
             const images = getImages(details);
             if (images.normal) {
-                return { entry: entry, details: details, images: images, poolSize: pool.length };
+                return {
+                    entry: entry,
+                    details: details,
+                    images: images,
+                    poolSize: pool.length
+                };
             }
         } catch (error) {
             console.error(`Pokémon ${entry.id} could not be loaded from PokéAPI.`, error);
@@ -317,6 +416,19 @@ function getLegendaryPool(catalog) {
         speciesIds.add(pokemon.speciesId);
         return true;
     });
+}
+
+function buildHatchPool(catalog) {
+    return getHatchableLegendaryPool(catalog).map((pokemon) => ({
+        id: pokemon.id,
+        name: pokemon.name,
+        image: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.id}.png`,
+        fallbackImage: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`
+    }));
+}
+
+async function getHatchPool() {
+    return buildHatchPool(await getCatalog());
 }
 
 function getDuplicateBonus(rarityId) {
@@ -393,31 +505,39 @@ function getCollection(playerId) {
     });
 }
 
+function resetCollection(playerId) {
+    return runStoreOperation(async () => {
+        const store = await readStore();
+        if (Object.prototype.hasOwnProperty.call(store.players, playerId)) {
+            delete store.players[playerId];
+            await writeStore(store);
+        }
+    });
+}
+
 async function hatchPokemon(playerId) {
     checkOdds();
     const catalog = await getCatalog();
     const availability = await getGoAvailability();
-    const rarity = hatchRarityOdds[0];
-    const pokemonResult = await getLegendaryPokemon(catalog);
-    const requestedVariant = drawFromOdds(variantOdds, crypto.randomInt(10000));
+    const rarity = drawFromOdds(hatchRarityOdds, crypto.randomInt(10000));
+    const pokemonResult = await getPokemonForRarity(catalog, rarity.id);
     const pokemonData = pokemonResult.entry;
     const pokemonImages = pokemonResult.images;
+    const assignedVariant = getPokemonVariant(pokemonData.name);
 
     let image = pokemonImages.normal;
     const shinyAvailable = availability.shinyIds.has(pokemonData.speciesId)
         && Boolean(pokemonImages.shiny)
         && pokemonImages.shiny !== pokemonImages.normal;
     const shadowAvailable = availability.shadowIds.has(pokemonData.speciesId);
-    const variantResult = getVariantResult(requestedVariant, shinyAvailable, shadowAvailable);
+    const variantResult = getVariantResult(assignedVariant, shinyAvailable);
     const variant = variantResult.variant;
 
-    if (requestedVariant.id === 'shiny' && shinyAvailable) {
+    if (variant.id === 'shiny' && shinyAvailable) {
         image = pokemonImages.shiny;
     }
 
-    const effectiveVariantChance = variantResult.effectiveChance;
     const rarityInfo = formatRarity(rarity.id, pokemonResult.poolSize);
-    const variantInfo = formatVariant(variant.id);
 
     const hatch = {
         pokemon: {
@@ -433,11 +553,10 @@ async function hatchPokemon(playerId) {
             normalImage: pokemonImages.normal
         },
         rarity: rarityInfo,
-        variant: variantInfo,
-        requestedVariant: formatVariant(requestedVariant.id),
+        variant: variant,
         fallbackMessage: variantResult.fallbackMessage,
         probability: {
-            variantPercent: effectiveVariantChance / 100
+            rarityPercent: rarity.chance / 100
         }
     };
 
@@ -448,12 +567,19 @@ checkOdds();
 
 module.exports = {
     hatchRarityOdds,
-    variantOdds,
     buildCatalog,
+    buildHatchPool,
     drawFromOdds,
     getCollection,
+    getDuplicateBonus,
+    getHatchPool,
     getLegendaryPool,
+    getLegendaryVariantPool,
+    getPokemonRarityPool,
     getVariantResult,
     hatchPokemon,
+    legendaryVariantPools,
+    pokemonRarityPools,
+    resetCollection,
     sumOdds
 };
