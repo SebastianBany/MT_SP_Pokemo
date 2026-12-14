@@ -3,8 +3,24 @@ const expressLayouts = require('express-ejs-layouts');
 const path = require('path');
 const requestLogger = require('morgan');
 const eggRoutes = require('./routes/egg');
+const eggService = require('./services/egg-service');
 
 const server = express();
+server.locals.eggRarityOdds = eggService.hatchRarityOdds.map((rarity) => ({
+  id: rarity.id,
+  name: rarity.name,
+  chance: rarity.chance,
+  color: rarity.color,
+  pokemonCount: eggService.pokemonRarityPools[rarity.id].length
+}));
+server.locals.eggPokemonRarityByName = {};
+Object.entries(eggService.pokemonRarityPools).forEach(([rarity, names]) => {
+  names.forEach((name) => {
+    server.locals.eggPokemonRarityByName[name] = rarity;
+  });
+});
+server.locals.eggPokemonCount = Object.values(eggService.pokemonRarityPools)
+  .reduce((total, names) => total + names.length, 0);
 
 // Middleware
 server.use(express.static(path.join(__dirname, 'public')));

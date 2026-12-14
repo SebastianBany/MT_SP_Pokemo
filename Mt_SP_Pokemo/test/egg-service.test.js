@@ -2,28 +2,103 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const eggService = require('../services/egg-service');
 
-test('Only Legendary Pokémon can hatch and the chances add up to 100 percent', () => {
-    assert.deepEqual(eggService.hatchRarityOdds.map((item) => item.id), ['legendary']);
+test('Rarity chances match the configured percentages and add up to 100 percent', () => {
+    assert.deepEqual(eggService.hatchRarityOdds.map((item) => item.id), [
+        'common', 'uncommon', 'rare', 'epic', 'legendary'
+    ]);
+    assert.deepEqual(eggService.hatchRarityOdds.map((item) => item.chance), [
+        6000, 2500, 1000, 450, 50
+    ]);
     assert.equal(eggService.sumOdds(eggService.hatchRarityOdds), 10000);
-    assert.equal(eggService.sumOdds(eggService.variantOdds), 10000);
 });
 
-test('Legendary is selected at every rarity boundary and variants keep their boundaries', () => {
-    const variantBoundaries = [
-        [0, 'normal'],
-        [9700, 'shiny'],
-        [9900, 'golden'],
-        [9980, 'diamond'],
-        [9995, 'rainbow'],
-        [9999, 'shadow']
+test('Rarity selection respects every probability boundary', () => {
+    const rarityBoundaries = [
+        [0, 'common'],
+        [5999, 'common'],
+        [6000, 'uncommon'],
+        [8499, 'uncommon'],
+        [8500, 'rare'],
+        [9499, 'rare'],
+        [9500, 'epic'],
+        [9949, 'epic'],
+        [9950, 'legendary'],
+        [9999, 'legendary']
     ];
 
-    [0, 9999].forEach((draw) => {
-        assert.equal(eggService.drawFromOdds(eggService.hatchRarityOdds, draw).id, 'legendary');
+    rarityBoundaries.forEach(([draw, expected]) => {
+        assert.equal(eggService.drawFromOdds(eggService.hatchRarityOdds, draw).id, expected);
     });
-    variantBoundaries.forEach(([draw, expected]) => {
-        assert.equal(eggService.drawFromOdds(eggService.variantOdds, draw).id, expected);
+});
+
+test('Legendary Pokémon are assigned once to progressively rarer variants', () => {
+    const pools = eggService.legendaryVariantPools;
+    const allNames = Object.values(pools).flat();
+    const expectedNames = [
+        'articuno', 'zapdos', 'moltres', 'mewtwo',
+        'raikou', 'entei', 'suicune', 'lugia', 'ho-oh',
+        'regirock', 'regice', 'registeel', 'latias', 'latios', 'kyogre', 'groudon', 'rayquaza',
+        'uxie', 'mesprit', 'azelf', 'dialga', 'palkia', 'heatran', 'regigigas',
+        'giratina-altered', 'cresselia',
+        'cobalion', 'terrakion', 'virizion', 'tornadus-incarnate', 'thundurus-incarnate',
+        'landorus-incarnate', 'reshiram', 'zekrom', 'kyurem',
+        'xerneas', 'yveltal', 'zygarde-50',
+        'type-null', 'tapu-koko', 'tapu-lele', 'tapu-bulu', 'tapu-fini',
+        'solgaleo', 'lunala', 'necrozma',
+        'zacian', 'zamazenta', 'eternatus', 'regieleki', 'regidrago',
+        'koraidon', 'miraidon', 'ogerpon', 'terapagos'
+    ];
+    const excludedNames = [
+        'cosmog', 'cosmoem', 'silvally',
+        'kubfu', 'urshifu-single-strike', 'glastrier', 'spectrier', 'calyrex',
+        'enamorus-incarnate',
+        'wo-chien', 'chien-pao', 'ting-lu', 'chi-yu', 'okidogi', 'munkidori', 'fezandipiti'
+    ];
+
+    assert.deepEqual(
+        Object.fromEntries(Object.entries(pools).map(([variant, names]) => [variant, names.length])),
+        { normal: 22, shiny: 15, golden: 8, diamond: 5, rainbow: 3, shadow: 2 }
+    );
+    assert.deepEqual([...allNames].sort(), [...expectedNames].sort());
+    assert.equal(new Set(allNames).size, 55);
+    assert.deepEqual(allNames.filter((name) => excludedNames.includes(name)), []);
+
+    const rarityPools = eggService.pokemonRarityPools;
+    const rarityNames = Object.values(rarityPools).flat();
+    assert.deepEqual(
+        Object.fromEntries(Object.entries(rarityPools).map(([rarity, names]) => [rarity, names.length])),
+        { common: 22, uncommon: 15, rare: 8, epic: 7, legendary: 3 }
+    );
+    assert.equal(new Set(rarityNames).size, 55);
+    assert.deepEqual([...rarityNames].sort(), [...expectedNames].sort());
+    assert.deepEqual(rarityPools.legendary, ['eternatus', 'mewtwo', 'lugia']);
+
+    const catalogPool = eggService.getLegendaryPool({
+        legendary: [
+            { id: 144, name: 'articuno', speciesId: 144, isLegendary: true, isDefault: true },
+            { id: 145, name: 'zapdos', speciesId: 145, isLegendary: true, isDefault: true },
+            { id: 487, name: 'giratina-altered', speciesId: 487, isLegendary: true, isDefault: true }
+        ]
     });
+
+    assert.deepEqual(
+        eggService.getLegendaryVariantPool(catalogPool, 'shiny').map((pokemon) => pokemon.name),
+        ['zapdos']
+    );
+    assert.deepEqual(
+        eggService.getPokemonRarityPool(catalogPool, 'uncommon').map((pokemon) => pokemon.name),
+        ['articuno', 'zapdos']
+    );
+    assert.throws(
+        () => eggService.getLegendaryVariantPool([
+            { name: 'unassigned-legendary' }
+        ], 'normal'),
+        /no variant assignment/
+    );
+    assert.throws(
+        () => eggService.getPokemonRarityPool([{ name: 'unassigned-legendary' }], 'common'),
+        /no rarity assignment/
+    );
 });
 
 test('The legendary pool excludes alternate forms and duplicate species', () => {
@@ -38,6 +113,27 @@ test('The legendary pool excludes alternate forms and duplicate species', () => 
     });
 
     assert.deepEqual(pool.map((pokemon) => pokemon.speciesId), [1, 2]);
+});
+
+test('The roulette pool contains only hatching candidates with sprite fallbacks', () => {
+    const pool = eggService.buildHatchPool({
+        legendary: [
+            { id: 144, name: 'articuno', speciesId: 144, isLegendary: true, isDefault: true },
+            { id: 772, name: 'silvally', speciesId: 772, isLegendary: true, isDefault: true },
+            { id: 789, name: 'cosmog', speciesId: 789, isLegendary: true, isDefault: true },
+            { id: 10000, name: 'kubfu', speciesId: 10000, isLegendary: true, isDefault: true },
+            { id: 10001, name: 'wo-chien', speciesId: 10001, isLegendary: true, isDefault: true },
+            { id: 10002, name: 'articuno-form', speciesId: 144, isLegendary: true, isDefault: false },
+            { id: 150, name: 'mewtwo', speciesId: 150, isLegendary: true, isDefault: true },
+            { id: 25, name: 'pikachu', speciesId: 25, isLegendary: false, isDefault: true }
+        ]
+    });
+
+    assert.deepEqual(pool.map((pokemon) => pokemon.id), [144, 150]);
+    assert.equal(pool[0].image,
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/144.png');
+    assert.equal(pool[0].fallbackImage,
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/144.png');
 });
 
 test('The catalog keeps only default legendary Pokémon', () => {
@@ -58,27 +154,24 @@ test('The catalog keeps only default legendary Pokémon', () => {
     assert.deepEqual(catalog.legendary.map((pokemon) => pokemon.id), [1, 4]);
 });
 
-test('Unavailable variants fall back to Normal and report the adjusted chance', () => {
-    const normal = eggService.variantOdds.find((item) => item.id === 'normal');
-    const shiny = eggService.variantOdds.find((item) => item.id === 'shiny');
-    const shadow = eggService.variantOdds.find((item) => item.id === 'shadow');
+test('Assigned visual variants stay intact when Shiny artwork is unavailable', () => {
+    const shinyFallback = eggService.getVariantResult({ id: 'shiny', name: 'Shiny' }, false);
+    assert.equal(shinyFallback.variant.id, 'shiny');
+    assert.match(shinyFallback.fallbackMessage, /Standardbild/);
 
-    assert.equal(eggService.getVariantResult(normal, true, true).effectiveChance, 9700);
-    assert.equal(eggService.getVariantResult(normal, false, true).effectiveChance, 9900);
-    assert.equal(eggService.getVariantResult(normal, false, false).effectiveChance, 9901);
-
-    const fallback = eggService.getVariantResult(shiny, false, false);
-    assert.equal(fallback.variant.id, 'normal');
-    assert.equal(fallback.effectiveChance, 9901);
-    assert.ok(fallback.fallbackMessage.length > 0);
-
-    assert.equal(eggService.getVariantResult(shadow, true, false).variant.id, 'normal');
+    const shadowResult = eggService.getVariantResult({ id: 'shadow', name: 'Shadow' }, false);
+    assert.equal(shadowResult.variant.id, 'shadow');
 });
 
-test('A seeded simulation of 100,000 hatches always selects Legendary and follows variant chances', () => {
+test('Duplicate hatches award 500 points at every rarity', () => {
+    eggService.hatchRarityOdds.forEach((rarity) => {
+        assert.equal(eggService.getDuplicateBonus(rarity.id), 500);
+    });
+});
+
+test('A seeded simulation of 100,000 hatches follows the configured rarity chances', () => {
     const total = 100000;
     const rarityCounts = {};
-    const variantCounts = {};
     let seed = 872341;
 
     function nextDraw() {
@@ -88,9 +181,7 @@ test('A seeded simulation of 100,000 hatches always selects Legendary and follow
 
     for (let hatch = 0; hatch < total; hatch += 1) {
         const rarity = eggService.drawFromOdds(eggService.hatchRarityOdds, nextDraw());
-        const variant = eggService.drawFromOdds(eggService.variantOdds, nextDraw());
         rarityCounts[rarity.id] = (rarityCounts[rarity.id] || 0) + 1;
-        variantCounts[variant.id] = (variantCounts[variant.id] || 0) + 1;
     }
 
     function checkDistribution(odds, counts) {
@@ -104,7 +195,6 @@ test('A seeded simulation of 100,000 hatches always selects Legendary and follow
         });
     }
 
-    assert.equal(rarityCounts.legendary, total);
-    checkDistribution(eggService.variantOdds, variantCounts);
-    console.log('100,000 hatch simulation:', { rarityCounts, variantCounts });
+    checkDistribution(eggService.hatchRarityOdds, rarityCounts);
+    console.log('100,000 hatch simulation:', { rarityCounts });
 });

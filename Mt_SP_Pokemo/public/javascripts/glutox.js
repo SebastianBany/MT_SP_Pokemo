@@ -32,6 +32,9 @@
     if (!window.PokemoPoints || !window.PokemoProfile || !window.PokeAPI) {
         throw new Error('Glutox requires the shared profile, points, and PokéAPI services.');
     }
+    if (!window.PokemoEggCollection) {
+        throw new Error('Glutox requires the shared Pokémon egg collection service.');
+    }
     if (!window.PokemoStats || !window.PokemoAchievements || !window.PokemoProgression) {
         throw new Error('Glutox requires the shared statistics, achievements, and progression services.');
     }
@@ -292,7 +295,7 @@
                     pokemon.style.transform = '';
                     pokemon.hidden = true;
                     gameState = 'lost';
-                    recordCompletedRound(false, 0);
+                    recordCompletedRound(false, 0, true);
                     status.textContent = `Bei deinem Sprung in Reihe ${row + 1} bist du abgestürzt. Dein bisher sicherer Weg bleibt grün markiert. Dein Einsatz von ${currentStake} Pokemo-Punkten ist verloren.`;
                     if (window.PokemoPoints.getBalance() === 0) {
                         enterGameOver();
@@ -363,16 +366,30 @@
     // Resets the profile and balance after the last points are lost.
     function enterGameOver() {
         gameState = 'game-over';
+        gameOverOverlay.classList.add('glutox-final-loss');
         currentStake = 0;
         stakeInput.value = '10';
         window.PokemoPoints.reset();
         window.PokemoProfile.reset();
-        status.textContent = 'Game Over. Dein Spielstand wurde zurückgesetzt.';
+        status.textContent = 'Game Over. Punkte, Pokémon, XP und Legendäre werden zurückgesetzt ...';
         updateInterface();
+        window.PokemoEggCollection.reset()
+            .then(() => {
+                if (gameState === 'game-over') {
+                    status.textContent = 'Game Over. Punkte, Pokémon, XP und Legendäre wurden zurückgesetzt.';
+                }
+            })
+            .catch((error) => {
+                console.error('Die Legendär-Sammlung konnte bei Game Over nicht zurückgesetzt werden.', error);
+                if (gameState === 'game-over') {
+                    status.textContent = 'Game Over. Punkte, Pokémon und XP wurden zurückgesetzt, aber die Legendäre konnten nicht gelöscht werden.';
+                }
+            });
     }
 
     function restartGame() {
         if (gameState === 'game-over') {
+            gameOverOverlay.classList.remove('glutox-final-loss');
             clearTileHighlights();
             currentLevel = 0;
             pokemon.hidden = true;

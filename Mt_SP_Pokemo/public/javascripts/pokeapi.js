@@ -30,7 +30,7 @@
                     cache.delete(url);
                     throw error;
                 });
-            cache.set(url, fetchRequest);
+            cache.set(url, request);
         }
 
         return cache.get(url);
