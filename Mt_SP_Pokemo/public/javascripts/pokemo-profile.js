@@ -30,8 +30,12 @@
         if (!starterPokemonIds.includes(pokemonId)) {
             throw new RangeError('Wähle eines der drei Starter-Pokemos.');
         }
+        if (hasStarterSelection() && getStarterPokemonId() !== pokemonId) {
+            throw new Error('Dein Starter-Pokemo bleibt bis zum Game Over festgelegt.');
+        }
 
         localStorage.setItem(storageKey, String(pokemonId));
+        updatePickerAvailability();
         global.dispatchEvent(new CustomEvent('pokemo-starter-change', {
             detail: pokemonId
         }));
@@ -45,6 +49,19 @@
     function getPokemonImage(pokemon) {
         return pokemon.sprites.other['official-artwork'].front_default
             || pokemon.sprites.front_default;
+    }
+
+    function updatePickerAvailability() {
+        const button = document.querySelector('.pokemon-profile-button');
+        if (!button) {
+            return;
+        }
+
+        const selectionLocked = hasStarterSelection();
+        button.disabled = selectionLocked;
+        button.setAttribute('aria-label', selectionLocked
+            ? 'Pokemo-Auswahl bis zum Game Over gesperrt'
+            : 'Pokemo auswählen');
     }
 
     function renderProfilePokemon() {
@@ -79,7 +96,11 @@
         image.alt = pokemon.name;
         image.hidden = false;
         button.classList.add('has-pokemon');
-        button.setAttribute('aria-label', `Pokemo auswählen. Aktuell ausgewählt: ${pokemon.name}`);
+        const selectionLocked = hasStarterSelection();
+        button.disabled = selectionLocked;
+        button.setAttribute('aria-label', selectionLocked
+            ? `Pokemo-Auswahl bis zum Game Over gesperrt. Aktuell ausgewählt: ${pokemon.name}`
+            : `Pokemo auswählen. Aktuell ausgewählt: ${pokemon.name}`);
     }
 
     async function loadStarterPokemon() {
@@ -91,6 +112,10 @@
     }
 
     async function openPokemonPicker() {
+        if (hasStarterSelection()) {
+            return;
+        }
+
         const picker = document.getElementById('pokemonPicker');
         if (!picker) {
             return;
@@ -121,6 +146,7 @@
             button.setAttribute('aria-label', `${pokemon.name} auswählen`);
             button.classList.toggle('is-selected',
                 hasStarterSelection() && pokemon.id === getStarterPokemonId());
+            button.disabled = hasStarterSelection() && pokemon.id !== getStarterPokemonId();
 
             const image = document.createElement('img');
             image.src = getPokemonImage(pokemon);
@@ -139,7 +165,9 @@
             list.appendChild(button);
         });
 
-        count.textContent = 'Wähle eines der drei Starter-Pokemos.';
+        count.textContent = hasStarterSelection()
+            ? 'Dein Starter-Pokemo bleibt bis zum Game Over festgelegt.'
+            : 'Wähle eines der drei Starter-Pokemos.';
     }
 
     function closePokemonPicker() {
@@ -154,7 +182,15 @@
 
     function reset() {
         global.PokemoProgression.reset();
-        setStarterPokemonId(defaultStarterPokemonId);
+        localStorage.removeItem(storageKey);
+        updatePickerAvailability();
+        global.dispatchEvent(new CustomEvent('pokemo-starter-change', {
+            detail: defaultStarterPokemonId
+        }));
+        renderProfilePokemon();
+        if (starterPokemon.length > 0) {
+            renderStarterPokemon();
+        }
     }
 
     global.PokemoProfile = Object.freeze({
@@ -165,6 +201,7 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+        updatePickerAvailability();
         if (!hasStarterSelection()) {
             openPokemonPicker();
         }

@@ -95,14 +95,88 @@ test('Resetting the profile resets the starter Pokémon and progression', () => 
             },
             setItem(key, value) {
                 storage.set(key, value);
+            },
+            removeItem(key) {
+                storage.delete(key);
             }
         }
     });
 
     context.PokemoProfile.reset();
 
-    assert.equal(storage.get('pokemoStarterPokemonId'), '1');
+    assert.equal(storage.has('pokemoStarterPokemonId'), false);
+    assert.equal(context.PokemoProfile.getStarterPokemonId(), 1);
     assert.equal(progressionResetCount, 1);
+});
+
+test('Starter selection stays locked and the profile picker stays closed until game over', async () => {
+    const storage = new Map();
+    let dialogOpened = 0;
+    const profileButton = {
+        disabled: false,
+        classList: { add() {} },
+        setAttribute() {}
+    };
+    const profileImage = {};
+    const picker = {
+        open: false,
+        showModal() {
+            dialogOpened += 1;
+            this.open = true;
+        }
+    };
+    const context = loadScript('pokemo-profile.js', {
+        CustomEvent: function (type, options) {
+            this.type = type;
+            this.detail = options.detail;
+        },
+        PokeAPI: {
+            getPokemon() {
+                return new Promise(() => {});
+            }
+        },
+        PokemoProgression: {
+            getActivePokemonId: (starterPokemonId) => starterPokemonId,
+            reset() {}
+        },
+        addEventListener() {},
+        dispatchEvent() {},
+        document: {
+            addEventListener() {},
+            getElementById() {
+                return picker;
+            },
+            querySelector(selector) {
+                return selector === '.pokemon-profile-button' ? profileButton : profileImage;
+            }
+        },
+        localStorage: {
+            getItem(key) {
+                return storage.has(key) ? storage.get(key) : null;
+            },
+            setItem(key, value) {
+                storage.set(key, value);
+            },
+            removeItem(key) {
+                storage.delete(key);
+            }
+        }
+    });
+
+    context.PokemoProfile.setStarterPokemonId(4);
+    await context.openPokemonPicker();
+    assert.equal(profileButton.disabled, true);
+    assert.equal(dialogOpened, 0);
+    assert.throws(
+        () => context.PokemoProfile.setStarterPokemonId(7),
+        /bis zum Game Over festgelegt/
+    );
+
+    context.PokemoProfile.reset();
+    assert.equal(profileButton.disabled, false);
+    context.PokemoProfile.setStarterPokemonId(7);
+
+    assert.equal(context.PokemoProfile.getStarterPokemonId(), 7);
 });
 
 test('Resetting progression clears saved XP and returns to level one', () => {
