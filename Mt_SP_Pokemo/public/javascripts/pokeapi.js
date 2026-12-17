@@ -10,59 +10,46 @@
         return segment;
     }
 
+    async function load(url) {
+        const controller = new AbortController();
+        const timeout = global.setTimeout(() => controller.abort(), 8000);
+        try {
+            const response = await fetch(url, { signal: controller.signal });
+            if (!response.ok) {
+                throw new Error(`PokeAPI request failed with status ${response.status}.`);
+            }
+            return await response.json();
+        } finally {
+            global.clearTimeout(timeout);
+        }
+    }
+
+    // Gleichzeitige Aufrufe teilen sich die Anfrage. Nach Fehlern erneut versuchen.
     function request(url) {
         if (!cache.has(url)) {
-            const controller = new AbortController();
-            const timeout = global.setTimeout(() => controller.abort(), 8000);
-            const request = fetch(url, { signal: controller.signal })
-                .then((response) => {
-                    if (!response.ok) {
-                        throw new Error(`PokeAPI request failed with status ${response.status}.`);
-                    }
-                    return response.json();
-                })
-                .then((data) => {
-                    global.clearTimeout(timeout);
-                    return data;
-                })
-                .catch((error) => {
-                    global.clearTimeout(timeout);
-                    cache.delete(url);
-                    throw error;
-                });
-            cache.set(url, request);
+            const pending = load(url).catch((error) => {
+                cache.delete(url);
+                throw error;
+            });
+            cache.set(url, pending);
         }
-
         return cache.get(url);
     }
 
     async function get(resource, identifier) {
-        const path = [normalizeSegment(resource, 'Resource')];
-        if (identifier !== undefined && identifier !== null) {
-            path.push(normalizeSegment(identifier, 'Identifier'));
-        }
-
-        return request(`${apiUrl}/${path.join('/')}/`);
+        const path = normalizeSegment(resource, 'Resource');
+        const id = identifier == null ? '' : normalizeSegment(identifier, 'Identifier') + '/';
+        return request(`${apiUrl}/${path}/${id}`);
     }
 
-    function getPokemonList() {
-        const url = `${apiUrl}/pokemon?limit=100000&offset=0`;
-        return request(url).then(function (data) {
-            return data.results.map(function (pokemon) {
-                const urlParts = pokemon.url.split('/');
-                return {
-                    id: Number(urlParts[urlParts.length - 2]),
-                    name: pokemon.name
-                };
-            });
-        });
+    async function getPokemonList() {
+        const data = await request(`${apiUrl}/pokemon?limit=100000&offset=0`);
+        return data.results.map(({ url, name }) => ({
+            id: Number(url.split('/').at(-2)), name
+        }));
     }
 
     global.PokeAPI = Object.freeze({
-        get,
-        getPokemonList,
-        getPokemon(identifier) {
-            return get('pokemon', identifier);
-        }
+        get, getPokemonList, getPokemon: (id) => get('pokemon', id)
     });
 })(window);

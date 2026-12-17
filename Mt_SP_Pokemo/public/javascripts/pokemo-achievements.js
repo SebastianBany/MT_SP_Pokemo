@@ -1,276 +1,175 @@
 (function (global) {
     const storageKey = 'pokemoAchievements';
-    const statsStorageKey = 'pokemoStatistics';
-    const initialData = {
-        unlocked: {},
-        completedGlutoxRuns: 0
-    };
     const achievements = [
         {
-            id: 'glutox-master',
-            icon: '🔥',
-            name: 'Glutox-Meister',
+            id: 'glutox-master', icon: '🔥', name: 'Glutox-Meister',
             description: 'Schaffe erstmals alle 8 Reihen bei Glutox.',
             condition: 'Schaffe in einer Runde alle 8 Reihen bei Glutox. Frühes Auszahlen zählt nicht.'
         },
         {
-            id: 'unstoppable',
-            icon: '🏆',
-            name: 'Unaufhaltsam',
+            id: 'unstoppable', icon: '🏆', name: 'Unaufhaltsam',
             description: 'Schaffe Glutox insgesamt 10-mal vollständig.',
             condition: 'Schaffe insgesamt 10 Glutox-Runden vollständig. Frühes Auszahlen zählt nicht.'
         },
         {
-            id: 'first-jump',
-            icon: '👣',
-            name: 'Erster Sprung',
+            id: 'first-jump', icon: '👣', name: 'Erster Sprung',
             description: 'Überlebe erstmals einen Sprung bei Pokecross.',
             condition: 'Überlebe mindestens einen Sprung bei Pokecross.'
         },
         {
-            id: 'pokecross-legend',
-            icon: '🌟',
-            name: 'Pokecross-Legende',
+            id: 'pokecross-legend', icon: '🌟', name: 'Pokecross-Legende',
             description: 'Erreiche alle 22 Sprünge bei Pokecross.',
             condition: 'Überlebe alle 22 Sprünge und erreiche das Ziel bei Pokecross.'
         },
         {
-            id: 'regular-player',
-            icon: '🎮',
-            name: 'Stammspieler',
+            id: 'regular-player', icon: '🎮', name: 'Stammspieler',
             description: 'Spiele insgesamt 50 Runden.',
             condition: 'Schließe insgesamt 50 Runden in Pokemo ab.'
         },
         {
-            id: 'pokemo-veteran',
-            icon: '🐣',
-            name: 'Frisch geschlüpft',
+            id: 'pokemo-veteran', icon: '🐣', name: 'Frisch geschlüpft',
             description: 'Öffne dein erstes Ei.',
             condition: 'Öffne dein erstes Ei in Pokemo.'
         }
     ];
-    const achievementsById = new Map(achievements.map((achievement) => [achievement.id, achievement]));
-    const grid = document.getElementById('achievementGrid');
-    const countElement = document.getElementById('achievementsCount');
-    const dialog = document.getElementById('achievementDialog');
-    const detailIcon = document.getElementById('achievementDetailsIcon');
-    const detailTitle = document.getElementById('achievementDetailsTitle');
-    const detailCondition = document.getElementById('achievementDetailsCondition');
-    const detailDate = document.getElementById('achievementDetailsDate');
-    const detailClose = document.getElementById('achievementDetailsClose');
-    const toast = document.getElementById('achievementToast');
-    const toastIcon = document.getElementById('achievementToastIcon');
-    const toastName = document.getElementById('achievementToastName');
+
+    const byId = new Map(achievements.map((item) => [item.id, item]));
+    const element = (id) => document.getElementById(id);
+    const grid = element('achievementGrid');
+    const dialog = element('achievementDialog');
+    const toast = element('achievementToast');
     const toastQueue = [];
-    let toastTimer = null;
 
     function readData() {
-        const savedData = global.localStorage.getItem(storageKey);
-        if (savedData === null) {
-            global.localStorage.setItem(storageKey, JSON.stringify(initialData));
-            return { unlocked: {}, completedGlutoxRuns: 0 };
+        const saved = global.localStorage.getItem(storageKey);
+        if (saved === null) {
+            const empty = { unlocked: {}, completedGlutoxRuns: 0 };
+            global.localStorage.setItem(storageKey, JSON.stringify(empty));
+            return empty;
         }
 
-        const data = JSON.parse(savedData);
-        if (!data
-            || !data.unlocked
-            || typeof data.unlocked !== 'object'
-            || Array.isArray(data.unlocked)
-            || !Number.isSafeInteger(data.completedGlutoxRuns)
-            || data.completedGlutoxRuns < 0) {
+        const data = JSON.parse(saved);
+        const { unlocked, completedGlutoxRuns } = data || {};
+        if (!unlocked || typeof unlocked !== 'object' || Array.isArray(unlocked)
+            || !Number.isSafeInteger(completedGlutoxRuns) || completedGlutoxRuns < 0) {
             throw new Error('The saved Pokemo achievements are invalid.');
         }
-        Object.values(data.unlocked).forEach((date) => {
+        for (const date of Object.values(unlocked)) {
             if (typeof date !== 'string' || !Number.isFinite(Date.parse(date))) {
                 throw new Error('A saved Pokemo achievement date is invalid.');
             }
-        });
-
+        }
         return data;
     }
 
-    function saveData(data) {
-        global.localStorage.setItem(storageKey, JSON.stringify(data));
-    }
-
-    function isUnlocked(data, id) {
-        return Object.prototype.hasOwnProperty.call(data.unlocked, id);
-    }
-
-    function unlockInData(data, id, notifications) {
-        if (isUnlocked(data, id)) {
-            return false;
-        }
-
-        data.unlocked[id] = new Date().toISOString();
-        notifications.push(achievementsById.get(id));
-        return true;
+    function span(className, text) {
+        const node = document.createElement('span');
+        node.className = className;
+        node.textContent = text;
+        return node;
     }
 
     function render() {
-        if (!grid) {
-            return;
-        }
-
-        const data = readData();
-        const unlockedCount = achievements.filter((achievement) => isUnlocked(data, achievement.id)).length;
-        countElement.textContent = `${unlockedCount} von ${achievements.length} freigeschaltet`;
+        if (!grid) return;
+        const { unlocked } = readData();
+        let count = 0;
         grid.replaceChildren();
-
-        achievements.forEach((achievement) => {
-            const unlocked = isUnlocked(data, achievement.id);
+        for (const item of achievements) {
+            const earned = Object.hasOwn(unlocked, item.id);
+            if (earned) count++;
             const card = document.createElement('button');
             card.type = 'button';
-            card.className = `achievement-card ${unlocked ? 'is-unlocked' : 'is-locked'}`;
-            card.dataset.achievementId = achievement.id;
+            card.className = earned ? 'achievement-card is-unlocked' : 'achievement-card is-locked';
+            card.dataset.achievementId = item.id;
 
-            const iconWrap = document.createElement('span');
-            iconWrap.className = 'achievement-icon-wrap';
-            iconWrap.setAttribute('aria-hidden', 'true');
-            iconWrap.textContent = achievement.icon;
-            if (!unlocked) {
-                const lock = document.createElement('span');
-                lock.className = 'achievement-lock';
-                lock.textContent = '🔒';
-                iconWrap.appendChild(lock);
-            }
-
-            const name = document.createElement('span');
-            name.className = 'achievement-card-title';
-            name.textContent = achievement.name;
-            const description = document.createElement('span');
-            description.className = 'achievement-card-description';
-            description.textContent = achievement.description;
-
-            card.append(iconWrap, name, description);
+            const icon = span('achievement-icon-wrap', item.icon);
+            icon.setAttribute('aria-hidden', 'true');
+            if (!earned) icon.appendChild(span('achievement-lock', '🔒'));
+            card.append(icon, span('achievement-card-title', item.name),
+                span('achievement-card-description', item.description));
             grid.appendChild(card);
-        });
-    }
-
-    function announce(notifications) {
-        notifications.forEach((achievement) => toastQueue.push(achievement));
-        showNextToast();
+        }
+        element('achievementsCount').textContent = `${count} von ${achievements.length} freigeschaltet`;
     }
 
     function showNextToast() {
-        if (!toast || toastQueue.length === 0 || !toast.hidden) {
-            return;
-        }
-
-        const achievement = toastQueue.shift();
-        toastIcon.textContent = achievement.icon;
-        toastName.textContent = achievement.name;
+        if (!toast?.hidden || !toastQueue.length) return;
+        const item = toastQueue.shift();
+        element('achievementToastIcon').textContent = item.icon;
+        element('achievementToastName').textContent = item.name;
         toast.hidden = false;
-        toastTimer = global.setTimeout(() => {
+        global.setTimeout(() => {
             toast.hidden = true;
-            toastTimer = null;
             showNextToast();
         }, 4000);
     }
 
-    function saveUnlocks(data, notifications) {
-        if (notifications.length === 0) {
-            return;
-        }
-        saveData(data);
+    // Pro Abzeichen nur die erste Freischaltung speichern und anzeigen.
+    function unlock(data, ids, counterChanged = false) {
+        const earned = ids.filter((id) => !Object.hasOwn(data.unlocked, id));
+        if (!earned.length && !counterChanged) return;
+        for (const id of earned) data.unlocked[id] = new Date().toISOString();
+        global.localStorage.setItem(storageKey, JSON.stringify(data));
         render();
-        announce(notifications);
+        for (const id of earned) toastQueue.push(byId.get(id));
+        showNextToast();
     }
 
     function checkRoundAchievements() {
-        const stats = global.PokemoStats.getStats();
-        if (stats.playedRounds < 50) {
-            return;
+        if (global.PokemoStats.getStats().playedRounds >= 50) {
+            unlock(readData(), ['regular-player']);
         }
-
-        const data = readData();
-        const notifications = [];
-        unlockInData(data, 'regular-player', notifications);
-        saveUnlocks(data, notifications);
     }
 
     function recordPokecrossProgress(position) {
         if (!Number.isSafeInteger(position) || position < 1 || position > 22) {
             throw new RangeError('Pokecross progress must be between 1 and 22 jumps.');
         }
-
-        const data = readData();
-        const notifications = [];
-        unlockInData(data, 'first-jump', notifications);
-        if (position === 22) {
-            unlockInData(data, 'pokecross-legend', notifications);
-        }
-        saveUnlocks(data, notifications);
+        const ids = ['first-jump'];
+        if (position === 22) ids.push('pokecross-legend');
+        unlock(readData(), ids);
     }
 
     function recordGlutoxVictory() {
         const data = readData();
-        if (!Number.isSafeInteger(data.completedGlutoxRuns + 1)) {
+        if (data.completedGlutoxRuns === Number.MAX_SAFE_INTEGER) {
             throw new RangeError('The saved Glutox completion count is too large.');
         }
-
-        data.completedGlutoxRuns += 1;
-        const notifications = [];
-        unlockInData(data, 'glutox-master', notifications);
-        if (data.completedGlutoxRuns >= 10) {
-            unlockInData(data, 'unstoppable', notifications);
-        }
-        saveData(data);
-        render();
-        announce(notifications);
+        data.completedGlutoxRuns++;
+        const ids = ['glutox-master'];
+        if (data.completedGlutoxRuns >= 10) ids.push('unstoppable');
+        unlock(data, ids, true);
     }
 
     function recordEggHatch() {
-        const data = readData();
-        const notifications = [];
-        unlockInData(data, 'pokemo-veteran', notifications);
-        saveUnlocks(data, notifications);
+        unlock(readData(), ['pokemo-veteran']);
     }
 
-    if (grid) {
-        grid.addEventListener('click', (event) => {
-            const card = event.target.closest('[data-achievement-id]');
-            if (!card || !dialog) {
-                return;
-            }
-
-            const achievement = achievementsById.get(card.dataset.achievementId);
-            const data = readData();
-            const unlocked = isUnlocked(data, achievement.id);
-            detailIcon.textContent = achievement.icon;
-            detailTitle.textContent = achievement.name;
-            detailCondition.textContent = achievement.condition;
-            detailDate.hidden = !unlocked;
-            if (unlocked) {
-                detailDate.textContent = `Freigeschaltet am ${new Date(data.unlocked[achievement.id]).toLocaleDateString('de-DE')}`;
-            }
-            dialog.showModal();
-        });
-    }
-
-    if (detailClose && dialog) {
-        detailClose.addEventListener('click', () => dialog.close());
-        dialog.addEventListener('click', (event) => {
-            if (event.target === dialog) {
-                dialog.close();
-            }
-        });
-    }
-
-    global.PokemoAchievements = Object.freeze({
-        recordPokecrossProgress,
-        recordGlutoxVictory,
-        recordEggHatch
+    grid?.addEventListener('click', (event) => {
+        const card = event.target.closest('[data-achievement-id]');
+        if (!card || !dialog) return;
+        const item = byId.get(card.dataset.achievementId);
+        const date = readData().unlocked[item.id];
+        element('achievementDetailsIcon').textContent = item.icon;
+        element('achievementDetailsTitle').textContent = item.name;
+        element('achievementDetailsCondition').textContent = item.condition;
+        const label = element('achievementDetailsDate');
+        label.hidden = !date;
+        if (date) label.textContent = 'Freigeschaltet am ' + new Date(date).toLocaleDateString('de-DE');
+        dialog.showModal();
     });
+
+    element('achievementDetailsClose')?.addEventListener('click', () => dialog.close());
+    dialog?.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+
+    global.PokemoAchievements = Object.freeze({ recordPokecrossProgress, recordGlutoxVictory, recordEggHatch });
     global.addEventListener('pokemo-stats-change', checkRoundAchievements);
     global.addEventListener('storage', (event) => {
-        if (event.key === storageKey) {
-            render();
-        } else if (event.key === statsStorageKey) {
-            checkRoundAchievements();
-        }
+        if (event.key === storageKey) render();
+        if (event.key === 'pokemoStatistics') checkRoundAchievements();
     });
-
     render();
     checkRoundAchievements();
 })(window);

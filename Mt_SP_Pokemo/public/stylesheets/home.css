@@ -1,25 +1,14 @@
 .page-home {
   --home-field-radius: 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
-  max-width: none;
-  margin: 0;
   padding: 1rem 0 3rem;
   color: #222;
 }
 
-.home-main-column {
-  grid-column: 1;
-  grid-row: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  min-width: 0;
-}
-
+.home-main-column,
 .home-side-column {
-  grid-column: 2;
   grid-row: 2;
   display: flex;
   flex-direction: column;
@@ -27,11 +16,36 @@
   min-width: 0;
 }
 
+.home-main-column { grid-column: 1; }
+.home-side-column { grid-column: 2; }
+
+.home-intro {
+  grid-column: 1 / -1;
+  padding: 1.5rem 0 2rem;
+  border-bottom: 1px solid #ddd;
+}
+
+.home-label {
+  margin: 0 0 0.5rem;
+  color: #c62828;
+  font-size: 0.8rem;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+}
+
+.home-intro h1 { margin: 0; font-size: 2.4rem; }
+
+.home-intro > p:last-child {
+  margin: 0.75rem 0 0;
+  color: #555;
+  font-size: 1.05rem;
+}
+
+/* Sammlung */
 .legendary-enclosure {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  margin-top: 0;
   padding: 1rem;
   border: 4px solid #76502b;
   border-radius: var(--home-field-radius);
@@ -54,13 +68,11 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fill, 7rem);
-  grid-auto-flow: row;
   grid-auto-rows: 5rem;
   align-content: start;
   justify-content: start;
   gap: 0.55rem;
   min-height: 18rem;
-  overflow: visible;
   padding: 1rem;
   border: 7px ridge #76502b;
   border-radius: var(--home-field-radius);
@@ -91,10 +103,7 @@
   align-items: center;
   justify-content: center;
   margin: 0;
-  padding: 0;
-  border: 0;
   --rarity-outline-color: transparent;
-  background: transparent;
 }
 
 .legendary-display-card.rarity-common { --rarity-outline-color: #9e9e9e; }
@@ -128,31 +137,7 @@
   font-weight: 800;
 }
 
-.home-intro {
-  grid-column: 1 / -1;
-  padding: 1.5rem 0 2rem;
-  border-bottom: 1px solid #ddd;
-}
-
-.home-label {
-  margin: 0 0 0.5rem;
-  color: #c62828;
-  font-size: 0.8rem;
-  font-weight: bold;
-  letter-spacing: 0.08em;
-}
-
-.home-intro h1 {
-  margin: 0;
-  font-size: 2.4rem;
-}
-
-.home-intro > p:last-child {
-  margin: 0.75rem 0 0;
-  color: #555;
-  font-size: 1.05rem;
-}
-
+/* Spieleübersicht */
 .game-list {
   display: grid;
   flex: 1;
@@ -170,14 +155,8 @@
   text-decoration: none;
 }
 
-.game-card:hover {
-  border-color: #c62828;
-}
-
-.game-card h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.5rem;
-}
+.game-card:hover { border-color: #c62828; }
+.game-card h2 { margin: 0 0 0.5rem; font-size: 1.5rem; }
 
 .game-card p {
   margin: 0 0 1.25rem;
@@ -185,37 +164,67 @@
   line-height: 1.5;
 }
 
-.game-card span {
-  color: #b71c1c;
-  font-weight: bold;
-}
+.game-card span { color: #b71c1c; font-weight: bold; }
 
-.statistics-section {
-  margin-top: 0;
-  padding: 1.25rem;
+/* Gemeinsame Regeln für Statistiken und Abzeichen */
+.statistics-section,
+.achievements-section,
+.statistics-card,
+.achievement-card {
   border: 1px solid #e1e1e1;
   border-radius: var(--home-field-radius);
   background: #fff;
 }
 
-.statistics-heading {
+.statistics-section,
+.achievements-section {
+  padding: 1.25rem;
+}
+
+.statistics-heading,
+.achievements-heading,
+.statistics-card-heading,
+.achievement-dialog-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.statistics-heading,
+.achievements-heading {
   gap: 1rem;
   margin-bottom: 1rem;
 }
 
-.statistics-heading h2 {
+.statistics-heading h2,
+.achievements-heading h2 {
   margin: 0;
   font-size: 1.4rem;
 }
 
-.statistics-heading p {
+.statistics-heading p,
+.achievements-heading p {
   margin: 0.35rem 0 0;
   color: #666;
 }
 
+.statistics-grid,
+.achievement-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.statistics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.achievement-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.statistics-card,
+.achievement-card {
+  min-width: 0;
+  padding: 1rem;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+/* Statistiken */
 .statistics-badge {
   flex: 0 0 auto;
   padding: 0.3rem 0.65rem;
@@ -226,33 +235,13 @@
   font-weight: 700;
 }
 
-.statistics-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.statistics-card {
-  min-width: 0;
-  padding: 1rem;
-  border: 1px solid #e1e1e1;
-  border-radius: var(--home-field-radius);
-  background: #fff;
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
-}
-
 .statistics-card:hover {
   border-color: #ef9a9a;
   box-shadow: 0 6px 16px rgba(34, 34, 34, 0.07);
   transform: translateY(-2px);
 }
 
-.statistics-card-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
+.statistics-card-heading { gap: 0.75rem; }
 
 .statistics-card-heading h3 {
   margin: 0;
@@ -287,32 +276,8 @@
   font-size: 0.9rem;
 }
 
-.achievements-section {
-  flex: 1;
-  margin-top: 0;
-  padding: 1.25rem;
-  border: 1px solid #e1e1e1;
-  border-radius: var(--home-field-radius);
-  background: #fff;
-}
-
-.achievements-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.achievements-heading h2 {
-  margin: 0;
-  font-size: 1.4rem;
-}
-
-.achievements-heading p {
-  margin: 0.35rem 0 0;
-  color: #666;
-}
+/* Abzeichen */
+.achievements-section { flex: 1; }
 
 .achievements-count {
   flex: 0 0 auto;
@@ -321,28 +286,16 @@
   font-weight: 700;
 }
 
-.achievement-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
 .achievement-card {
   display: flex;
-  min-width: 0;
   min-height: 9rem;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.65rem;
-  padding: 1rem;
-  border: 1px solid #e1e1e1;
-  border-radius: var(--home-field-radius);
-  background: #fff;
   color: #222;
   cursor: pointer;
   font: inherit;
   text-align: left;
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .achievement-card:hover,
@@ -352,15 +305,8 @@
   transform: translateY(-2px);
 }
 
-.achievement-card.is-unlocked {
-  border-color: #e7c56e;
-  background: #fffdf6;
-}
-
-.achievement-card.is-locked {
-  background: #f7f7f7;
-  color: #777;
-}
+.achievement-card.is-unlocked { border-color: #e7c56e; background: #fffdf6; }
+.achievement-card.is-locked { background: #f7f7f7; color: #777; }
 
 .achievement-icon-wrap {
   position: relative;
@@ -373,22 +319,16 @@
   font-size: 1.4rem;
 }
 
-.is-locked .achievement-icon-wrap {
-  background: #e9e9e9;
-  filter: grayscale(1);
-}
+.is-locked .achievement-icon-wrap { background: #e9e9e9; filter: grayscale(1); }
 
 .achievement-lock {
   position: absolute;
   right: -0.4rem;
   bottom: -0.35rem;
   font-size: 0.9rem;
-  filter: none;
 }
 
-.achievement-card-title {
-  font-weight: 700;
-}
+.achievement-card-title { font-weight: 700; }
 
 .achievement-card-description {
   color: #666;
@@ -396,9 +336,7 @@
   line-height: 1.4;
 }
 
-.is-locked .achievement-card-description {
-  color: #777;
-}
+.is-locked .achievement-card-description { color: #777; }
 
 .achievement-dialog {
   width: min(28rem, calc(100vw - 2rem));
@@ -411,19 +349,8 @@
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
 }
 
-.achievement-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.45);
-}
-
-.achievement-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.achievement-dialog-icon {
-  font-size: 2rem;
-}
+.achievement-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.achievement-dialog-icon { font-size: 2rem; }
 
 .achievement-dialog-close {
   border: 0;
@@ -434,65 +361,27 @@
   line-height: 1;
 }
 
-.achievement-dialog h3 {
-  margin: 0.75rem 0;
-}
-
-.achievement-details-date {
-  margin-bottom: 0;
-  color: #666;
-}
+.achievement-dialog h3 { margin: 0.75rem 0; }
+.achievement-details-date { margin-bottom: 0; color: #666; }
 
 @media (max-width: 900px) {
-  .page-home {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .page-home { grid-template-columns: minmax(0, 1fr); }
 
   .home-main-column,
   .home-side-column {
     grid-column: 1;
     grid-row: auto;
   }
-
-  .legendary-enclosure {
-    width: 100%;
-    min-width: 0;
-    margin-top: 0;
-  }
 }
 
 @media (max-width: 600px) {
-  .page-home {
-    padding-top: 0;
-  }
-
-  .home-intro h1 {
-    font-size: 2rem;
-  }
-
-  .game-list {
-    grid-template-columns: 1fr;
-  }
-
-  .statistics-section {
-    padding: 1rem;
-  }
-
-  .achievements-section {
-    padding: 1rem;
-  }
-
-  .statistics-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .achievement-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .page-home { padding-top: 0; }
+  .home-intro h1 { font-size: 2rem; }
+  .game-list, .statistics-grid { grid-template-columns: 1fr; }
+  .statistics-section, .achievements-section { padding: 1rem; }
+  .achievement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 400px) {
-  .achievement-grid {
-    grid-template-columns: 1fr;
-  }
+  .achievement-grid { grid-template-columns: 1fr; }
 }

@@ -11,6 +11,7 @@ const pokemonApiUrl = 'https://pokeapi.co/api/v2/pokemon/';
 const pokemonCsvUrl = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/';
 const pokemonGoApiUrl = 'https://pogoapi.net/api/v1/';
 
+// Die Chancen sind in Hundertstelprozent angegeben. 6000 von 10000 entsprechen 60 %.
 const hatchRarityOdds = Object.freeze([
     { id: 'common', name: 'Common', chance: 6000, color: '#808080' },
     { id: 'uncommon', name: 'Uncommon', chance: 2500, color: '#4caf50' },
@@ -40,7 +41,7 @@ const legendaryVariantPools = Object.freeze({
     shadow: Object.freeze(['giratina-altered', 'yveltal'])
 });
 
-// Ranked by base-stat total, with lower Pokédex IDs first when totals tie.
+// Sortiert nach der Summe der Basiswerte, bei Gleichstand nach Pokédex-Nummer.
 const pokemonRarityPools = Object.freeze({
     common: Object.freeze([
         'suicune', 'regirock', 'regice', 'registeel', 'uxie', 'mesprit', 'azelf',
@@ -63,18 +64,25 @@ const pokemonRarityPools = Object.freeze({
     legendary: Object.freeze(['eternatus', 'mewtwo', 'lugia'])
 });
 
-const duplicateBonuses = Object.freeze({
-    common: 500,
-    uncommon: 500,
-    rare: 500,
-    epic: 500,
-    legendary: 500
-});
+// Die Zuordnungen sind fest. Wir schlagen sie später direkt über den Namen nach.
+const assignmentError = 'Every hatchable Pokémon must have exactly one rarity and variant assignment.';
+function indexPools(pools) {
+    const byName = new Map();
+    for (const [group, names] of Object.entries(pools)) {
+        for (const name of names) {
+            if (byName.has(name)) throw new Error(assignmentError);
+            byName.set(name, group);
+        }
+    }
+    return byName;
+}
 
-let catalogPromise;
-let goAvailabilityPromise;
-let storeQueue = Promise.resolve();
-const pokemonDetailsCache = new Map();
+const rarityByName = indexPools(pokemonRarityPools);
+const variantByName = indexPools(legendaryVariantPools);
+if (rarityByName.size !== variantByName.size ||
+    [...variantByName.keys()].some(name => !rarityByName.has(name))) {
+    throw new Error(assignmentError);
+}
 
 function sumOdds(odds) {
     return odds.reduce((sum, item) => sum + item.chance, 0);
@@ -83,15 +91,6 @@ function sumOdds(odds) {
 function checkOdds() {
     if (sumOdds(hatchRarityOdds) !== 10000) {
         throw new Error('Rarity chances must add up to 100%.');
-    }
-
-    const variantNames = Object.values(legendaryVariantPools).flat();
-    const rarityNames = Object.values(pokemonRarityPools).flat();
-    if (new Set(variantNames).size !== variantNames.length
-        || new Set(rarityNames).size !== rarityNames.length
-        || variantNames.length !== rarityNames.length
-        || variantNames.some((name) => !rarityNames.includes(name))) {
-        throw new Error('Every hatchable Pokémon must have exactly one rarity and variant assignment.');
     }
 }
 
@@ -103,40 +102,63 @@ function drawFromOdds(odds, draw) {
     let limit = 0;
     for (const item of odds) {
         limit += item.chance;
-        if (draw < limit) {
-            return item;
-        }
+        if (draw < limit) return item;
     }
-
     throw new Error('The random number did not match a chance range.');
 }
 
-function parseCsv(text) {
-    const lines = text.trim().split(/\r?\n/);
-    if (lines.length < 2) {
-        throw new Error('The PokeAPI CSV file did not contain any data.');
+function getAssignedPool(pool, groups, byName, id, type) {
+    if (!Object.hasOwn(groups, id)) throw new Error(`Unknown Pokémon ${type}: ${id}`);
+    const missing = pool.filter(p => !byName.has(p.name)).map(p => p.name);
+    if (missing.length) {
+        throw new Error(`Legendary Pokémon have no ${type} assignment: ${missing.join(', ')}.`);
     }
+    return pool.filter(p => byName.get(p.name) === id);
+}
 
-    const headings = lines[0].split(',');
-    return lines.slice(1).map((line) => {
-        const values = line.split(',');
-        const row = {};
-        headings.forEach((heading, index) => {
-            row[heading] = values[index] || '';
-        });
-        return row;
-    });
+function getLegendaryVariantPool(pool, variantId) {
+    return getAssignedPool(pool, legendaryVariantPools, variantByName, variantId, 'variant');
+}
+
+function getPokemonRarityPool(pool, rarityId) {
+    return getAssignedPool(pool, pokemonRarityPools, rarityByName, rarityId, 'rarity');
+}
+
+function getVariantResult(variant, shinyAvailable) {
+    const fallbackMessage = variant.id === 'shiny' && !shinyAvailable
+        ? 'Das Shiny-Bild ist nicht verfügbar. Das Standardbild wird mit dem Shiny-Effekt angezeigt.'
+        : '';
+    return { variant, fallbackMessage };
+}
+
+const duplicateBonuses = Object.fromEntries(hatchRarityOdds.map(rarity => [rarity.id, 500]));
+function getDuplicateBonus(rarityId) {
+    return duplicateBonuses[rarityId] || 0;
+}
+
+// Dateien erst nach einem vollständigen Schreibvorgang ersetzen.
+async function writeJson(file, data, indent) {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    const temp = `${file}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+    await fs.writeFile(temp, JSON.stringify(data, null, indent), 'utf8');
+    await fs.rename(temp, file);
+}
+
+async function readJson(file, fallback) {
+    try {
+        return JSON.parse(await fs.readFile(file, 'utf8'));
+    } catch (error) {
+        if (error.code === 'ENOENT') return fallback;
+        throw error;
+    }
 }
 
 async function fetchText(url) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
-
     try {
         const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) {
-            throw new Error(`Request failed with status ${response.status}: ${url}`);
-        }
+        if (!response.ok) throw new Error(`Request failed with status ${response.status}: ${url}`);
         return await response.text();
     } finally {
         clearTimeout(timeout);
@@ -144,286 +166,86 @@ async function fetchText(url) {
 }
 
 async function fetchJson(url) {
-    const text = await fetchText(url);
-    return JSON.parse(text);
+    return JSON.parse(await fetchText(url));
 }
 
-function buildCatalog(pokemonRows, speciesRows) {
-    const speciesById = new Map();
-    speciesRows.forEach((species) => {
-        speciesById.set(Number(species.id), species);
-    });
-
-    const catalog = { legendary: [] };
-    const speciesIds = new Set();
-
-    pokemonRows.forEach((pokemon) => {
-        const speciesId = Number(pokemon.species_id);
-        const species = speciesById.get(speciesId);
-        if (!species || species.is_legendary !== '1' || pokemon.is_default !== '1'
-            || speciesIds.has(speciesId)) {
-            return;
-        }
-
-        speciesIds.add(speciesId);
-        catalog.legendary.push({
-            id: Number(pokemon.id),
-            speciesId: speciesId,
-            name: pokemon.identifier,
-            isLegendary: true,
-            isDefault: true
-        });
-    });
-
-    if (catalog.legendary.length === 0) {
-        throw new Error('No default legendary Pokémon were found in the PokeAPI data.');
-    }
-
-    return catalog;
-}
-
-async function loadCatalog() {
-    try {
-        const savedCatalog = JSON.parse(await fs.readFile(catalogFile, 'utf8'));
-        const legendary = getLegendaryPool(savedCatalog);
-        if (legendary.length > 0) {
-            return { legendary: legendary };
-        }
-        throw new Error('The saved Pokémon catalog contains no legendary base forms.');
-    } catch (error) {
-        if (error.code !== 'ENOENT') {
-            throw error;
-        }
-    }
-
-    const [pokemonText, speciesText] = await Promise.all([
-        fetchText(`${pokemonCsvUrl}pokemon.csv`),
-        fetchText(`${pokemonCsvUrl}pokemon_species.csv`)
-    ]);
-    const catalog = buildCatalog(parseCsv(pokemonText), parseCsv(speciesText));
-
-    try {
-        await fs.mkdir(dataDirectory, { recursive: true });
-        const temporaryFile = `${catalogFile}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-        await fs.writeFile(temporaryFile, JSON.stringify(catalog), 'utf8');
-        await fs.rename(temporaryFile, catalogFile);
-    } catch (error) {
-        console.error('Pokémon catalog could not be cached on disk.', error);
-    }
-
-    return catalog;
-}
-
-function getCatalog() {
-    if (!catalogPromise) {
-        catalogPromise = loadCatalog().catch((error) => {
-            catalogPromise = null;
-            throw error;
-        });
-    }
-    return catalogPromise;
-}
-
-function idsFromAvailability(data) {
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
-        throw new Error('The Pokémon GO availability response is invalid.');
-    }
-
-    return new Set(Object.keys(data)
-        .map((id) => Number(id))
-        .filter((id) => Number.isSafeInteger(id) && id > 0));
-}
-
-async function loadGoAvailability() {
-    const results = await Promise.all([
-        fetchJson(`${pokemonGoApiUrl}shiny_pokemon.json`)
-            .then(idsFromAvailability)
-            .catch((error) => {
-                console.error('Pokémon GO Shiny availability could not be loaded.', error);
-                return new Set();
-            }),
-        fetchJson(`${pokemonGoApiUrl}shadow_pokemon.json`)
-            .then(idsFromAvailability)
-            .catch((error) => {
-                console.error('Pokémon GO Shadow availability could not be loaded.', error);
-                return new Set();
-            })
-    ]);
-
-    return { shinyIds: results[0], shadowIds: results[1] };
-}
-
-function getGoAvailability() {
-    if (!goAvailabilityPromise) {
-        goAvailabilityPromise = loadGoAvailability();
-    }
-    return goAvailabilityPromise;
-}
-
-async function getPokemonDetails(pokemonId) {
-    if (!pokemonDetailsCache.has(pokemonId)) {
-        const request = fetchJson(`${pokemonApiUrl}${pokemonId}/`)
-            .catch((error) => {
-                pokemonDetailsCache.delete(pokemonId);
-                throw error;
-            });
-        pokemonDetailsCache.set(pokemonId, request);
-    }
-    return pokemonDetailsCache.get(pokemonId);
-}
-
-function getImages(pokemon) {
-    const sprites = pokemon.sprites || {};
-    const artwork = sprites.other && sprites.other['official-artwork']
-        ? sprites.other['official-artwork']
-        : {};
-
-    return {
-        normal: artwork.front_default || sprites.front_default || null,
-        shiny: artwork.front_shiny || sprites.front_shiny || null
-    };
-}
-
-function formatRarity(rarityId, poolSize) {
-    const rarity = hatchRarityOdds.find((item) => item.id === rarityId);
-    if (!rarity) {
-        throw new Error(`Unknown Pokémon rarity: ${rarityId}`);
-    }
-    return {
-        id: rarity.id,
-        name: rarity.name,
-        chancePercent: rarity.chance / 100,
-        color: rarity.color,
-        poolSize: poolSize
-    };
-}
-
-function formatVariant(variantId) {
-    const variantNames = {
-        normal: 'Normal',
-        shiny: 'Shiny',
-        golden: 'Golden',
-        diamond: 'Diamond',
-        rainbow: 'Rainbow',
-        shadow: 'Shadow'
-    };
-    const name = variantNames[variantId];
-    if (!name) {
-        throw new Error(`Unknown legendary variant: ${variantId}`);
-    }
-    return {
-        id: variantId,
-        name: name
-    };
-}
-
-function getVariantResult(variant, shinyAvailable) {
-    const fallbackMessage = variant.id === 'shiny' && !shinyAvailable
-        ? 'Das Shiny-Bild ist nicht verfügbar. Das Standardbild wird mit dem Shiny-Effekt angezeigt.'
-        : '';
-    return {
-        variant: variant,
-        fallbackMessage: fallbackMessage
-    };
-}
-
-function getAssignedPokemonPool(pool, assignments, assignmentId, assignmentType) {
-    if (!Object.prototype.hasOwnProperty.call(assignments, assignmentId)) {
-        throw new Error(`Unknown Pokémon ${assignmentType}: ${assignmentId}`);
-    }
-
-    const assignmentByName = new Map();
-    Object.entries(assignments).forEach(([assignedId, names]) => {
-        names.forEach((name) => {
-            if (assignmentByName.has(name)) {
-                throw new Error(`Legendary Pokémon ${name} has multiple ${assignmentType} assignments.`);
-            }
-            assignmentByName.set(name, assignedId);
-        });
-    });
-
-    const unassignedPokemon = pool.filter((pokemon) => !assignmentByName.has(pokemon.name));
-    if (unassignedPokemon.length > 0) {
-        throw new Error(
-            `Legendary Pokémon have no ${assignmentType} assignment: ${unassignedPokemon.map((pokemon) => pokemon.name).join(', ')}.`
-        );
-    }
-
-    return pool.filter((pokemon) => assignmentByName.get(pokemon.name) === assignmentId);
-}
-
-function getLegendaryVariantPool(pool, variantId) {
-    return getAssignedPokemonPool(pool, legendaryVariantPools, variantId, 'variant');
-}
-
-function getPokemonRarityPool(pool, rarityId) {
-    return getAssignedPokemonPool(pool, pokemonRarityPools, rarityId, 'rarity');
-}
-
-function getPokemonVariant(pokemonName) {
-    const assignment = Object.entries(legendaryVariantPools)
-        .find(([, names]) => names.includes(pokemonName));
-    if (!assignment) {
-        throw new Error(`Legendary Pokémon ${pokemonName} has no variant assignment.`);
-    }
-    return formatVariant(assignment[0]);
-}
-
-function getHatchableLegendaryPool(catalog) {
-    const assignedNames = new Set(Object.values(legendaryVariantPools).flat());
-    return getLegendaryPool(catalog)
-        .filter((pokemon) => assignedNames.has(pokemon.name));
-}
-
-async function getPokemonForRarity(catalog, rarityId) {
-    const fullPool = getHatchableLegendaryPool(catalog);
-    const pool = getPokemonRarityPool(fullPool, rarityId);
-    if (!Array.isArray(pool) || pool.length === 0) {
-        throw new Error(`No legendary Pokémon are assigned to the ${rarityId} rarity.`);
-    }
-
-    const firstIndex = crypto.randomInt(pool.length);
-    const attempts = Math.min(pool.length, 8);
-    for (let attempt = 0; attempt < attempts; attempt += 1) {
-        const entry = pool[(firstIndex + attempt) % pool.length];
-        try {
-            const details = await getPokemonDetails(entry.id);
-            const images = getImages(details);
-            if (images.normal) {
-                return {
-                    entry: entry,
-                    details: details,
-                    images: images,
-                    poolSize: pool.length
-                };
-            }
-        } catch (error) {
-            console.error(`Pokémon ${entry.id} could not be loaded from PokéAPI.`, error);
-        }
-    }
-
-    throw new Error('No usable legendary Pokémon image could be loaded.');
-}
-
+// Für den Katalog reicht pro legendärer Art die erste Standardform.
 function getLegendaryPool(catalog) {
     const pool = Array.isArray(catalog.legendary) ? catalog.legendary : [];
-    const speciesIds = new Set();
-
-    return pool.filter((pokemon) => {
-        if (!pokemon.isLegendary || !pokemon.isDefault || speciesIds.has(pokemon.speciesId)) {
-            return false;
-        }
-        speciesIds.add(pokemon.speciesId);
+    const seen = new Set();
+    return pool.filter(pokemon => {
+        if (!pokemon.isLegendary || !pokemon.isDefault || seen.has(pokemon.speciesId)) return false;
+        seen.add(pokemon.speciesId);
         return true;
     });
 }
 
+function parseCsv(text) {
+    const [header, ...lines] = text.trim().split(/\r?\n/);
+    if (!lines.length) throw new Error('The PokeAPI CSV file did not contain any data.');
+    const keys = header.split(',');
+    return lines.map(line => {
+        const values = line.split(',');
+        const row = {};
+        keys.forEach((key, index) => { row[key] = values[index] || ''; });
+        return row;
+    });
+}
+
+function buildCatalog(pokemonRows, speciesRows) {
+    const species = new Map(speciesRows.map(row => [Number(row.id), row]));
+    const entries = pokemonRows.map(row => ({
+        id: Number(row.id),
+        speciesId: Number(row.species_id),
+        name: row.identifier,
+        isLegendary: species.get(Number(row.species_id))?.is_legendary === '1',
+        isDefault: row.is_default === '1'
+    }));
+    const legendary = getLegendaryPool({ legendary: entries });
+    if (!legendary.length) throw new Error('No default legendary Pokémon were found in the PokeAPI data.');
+    return { legendary };
+}
+
+async function loadCatalog() {
+    const saved = await readJson(catalogFile);
+    if (saved !== undefined) {
+        const legendary = getLegendaryPool(saved);
+        if (!legendary.length) throw new Error('The saved Pokémon catalog contains no legendary base forms.');
+        return { legendary };
+    }
+
+    const [pokemon, species] = await Promise.all([
+        fetchText(`${pokemonCsvUrl}pokemon.csv`),
+        fetchText(`${pokemonCsvUrl}pokemon_species.csv`)
+    ]);
+    const catalog = buildCatalog(parseCsv(pokemon), parseCsv(species));
+    try {
+        await writeJson(catalogFile, catalog);
+    } catch (error) {
+        console.error('Pokémon catalog could not be cached on disk.', error);
+    }
+    return catalog;
+}
+
+let catalogPromise;
+function getCatalog() {
+    catalogPromise ??= loadCatalog().catch(error => {
+        catalogPromise = null;
+        throw error;
+    });
+    return catalogPromise;
+}
+
+function getHatchableLegendaryPool(catalog) {
+    return getLegendaryPool(catalog).filter(pokemon => variantByName.has(pokemon.name));
+}
+
 function buildHatchPool(catalog) {
-    return getHatchableLegendaryPool(catalog).map((pokemon) => ({
-        id: pokemon.id,
-        name: pokemon.name,
-        image: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.id}.png`,
-        fallbackImage: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`
+    const sprites = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+    return getHatchableLegendaryPool(catalog).map(({ id, name }) => ({
+        id, name,
+        image: `${sprites}/other/official-artwork/${id}.png`,
+        fallbackImage: `${sprites}/${id}.png`
     }));
 }
 
@@ -431,136 +253,126 @@ async function getHatchPool() {
     return buildHatchPool(await getCatalog());
 }
 
-function getDuplicateBonus(rarityId) {
-    return duplicateBonuses[rarityId] || 0;
-}
-
-async function readStore() {
+async function loadAvailability(variant) {
     try {
-        const store = JSON.parse(await fs.readFile(collectionFile, 'utf8'));
-        if (!store.players || typeof store.players !== 'object') {
-            throw new Error('The Pokémon collection file has an invalid format.');
+        const data = await fetchJson(`${pokemonGoApiUrl}${variant.toLowerCase()}_pokemon.json`);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new Error('The Pokémon GO availability response is invalid.');
         }
-        return store;
+        const ids = Object.keys(data).map(Number);
+        return new Set(ids.filter(id => Number.isSafeInteger(id) && id > 0));
     } catch (error) {
-        if (error.code === 'ENOENT') {
-            return { players: {} };
-        }
-        throw error;
+        console.error(`Pokémon GO ${variant} availability could not be loaded.`, error);
+        return new Set();
     }
 }
 
-async function writeStore(store) {
-    const directory = path.dirname(collectionFile);
-    await fs.mkdir(directory, { recursive: true });
-    const temporaryFile = `${collectionFile}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    await fs.writeFile(temporaryFile, JSON.stringify(store, null, 2), 'utf8');
-    await fs.rename(temporaryFile, collectionFile);
+const pokemonDetailsCache = new Map();
+function getPokemonDetails(id) {
+    if (!pokemonDetailsCache.has(id)) {
+        const request = fetchJson(`${pokemonApiUrl}${id}/`).catch(error => {
+            pokemonDetailsCache.delete(id);
+            throw error;
+        });
+        pokemonDetailsCache.set(id, request);
+    }
+    return pokemonDetailsCache.get(id);
 }
 
+async function getPokemonForRarity(catalog, rarityId) {
+    const pool = getPokemonRarityPool(getHatchableLegendaryPool(catalog), rarityId);
+    if (!pool.length) throw new Error(`No legendary Pokémon are assigned to the ${rarityId} rarity.`);
+
+    // Ab einem zufälligen Startpunkt bis zu acht Bilder probieren.
+    const start = crypto.randomInt(pool.length);
+    for (let i = 0; i < Math.min(pool.length, 8); i++) {
+        const entry = pool[(start + i) % pool.length];
+        try {
+            const details = await getPokemonDetails(entry.id);
+            const sprites = details.sprites || {};
+            const artwork = sprites.other?.['official-artwork'] || {};
+            const normal = artwork.front_default || sprites.front_default;
+            const shiny = artwork.front_shiny || sprites.front_shiny;
+            if (normal) return { entry, name: details.name, normal, shiny, poolSize: pool.length };
+        } catch (error) {
+            console.error(`Pokémon ${entry.id} could not be loaded from PokéAPI.`, error);
+        }
+    }
+    throw new Error('No usable legendary Pokémon image could be loaded.');
+}
+
+// Zugriffe nacheinander ausführen, damit kein Spieler die Änderungen eines anderen überschreibt.
+let storeQueue = Promise.resolve();
 function runStoreOperation(operation) {
-    const task = storeQueue.then(operation);
+    const task = storeQueue.then(async () => {
+        const store = await readJson(collectionFile, { players: {} });
+        if (!store.players || typeof store.players !== 'object') {
+            throw new Error('The Pokémon collection file has an invalid format.');
+        }
+        return operation(store);
+    });
     storeQueue = task.catch(() => {});
     return task;
 }
 
-function saveHatch(playerId, hatch) {
-    return runStoreOperation(async () => {
-        const store = await readStore();
-        const playerCollection = store.players[playerId] || {};
-        const speciesId = hatch.pokemon.speciesId;
-        const previousEntries = Object.values(playerCollection)
-            .filter((entry) => entry.pokemon.speciesId === speciesId);
-        const isDuplicate = previousEntries.length > 0;
-        const pointsBonus = isDuplicate ? getDuplicateBonus(hatch.rarity.id) : 0;
-        const key = `${hatch.pokemon.id}:${hatch.variant.id}`;
-        const previousEntry = playerCollection[key];
-        const count = previousEntry ? previousEntry.count + 1 : 1;
-        const savedHatch = Object.assign({}, hatch, {
-            count: count,
-            hatchedAt: new Date().toISOString()
-        });
-
-        playerCollection[key] = savedHatch;
-        store.players[playerId] = playerCollection;
-        await writeStore(store);
-
-        const pokemonCount = Object.values(playerCollection)
-            .filter((entry) => entry.pokemon.speciesId === speciesId)
-            .reduce((sum, entry) => sum + entry.count, 0);
-
-        return Object.assign({}, hatch, {
-            duplicate: isDuplicate,
-            pointsBonus: pointsBonus,
-            pokemonCount: pokemonCount
-        });
-    });
-}
-
 function getCollection(playerId) {
-    return runStoreOperation(async () => {
-        const store = await readStore();
-        const collection = store.players[playerId] || {};
-        return Object.values(collection);
-    });
+    return runStoreOperation(store => Object.values(store.players[playerId] || {}));
 }
 
 function resetCollection(playerId) {
-    return runStoreOperation(async () => {
-        const store = await readStore();
-        if (Object.prototype.hasOwnProperty.call(store.players, playerId)) {
-            delete store.players[playerId];
-            await writeStore(store);
-        }
+    return runStoreOperation(async store => {
+        if (!Object.hasOwn(store.players, playerId)) return;
+        delete store.players[playerId];
+        await writeJson(collectionFile, store, 2);
     });
 }
 
+function saveHatch(playerId, hatch) {
+    return runStoreOperation(async store => {
+        const collection = store.players[playerId] || {};
+        const sameSpecies = entry => entry.pokemon.speciesId === hatch.pokemon.speciesId;
+        const duplicate = Object.values(collection).filter(sameSpecies).length > 0;
+        const pointsBonus = duplicate ? getDuplicateBonus(hatch.rarity.id) : 0;
+        const key = `${hatch.pokemon.id}:${hatch.variant.id}`;
+        const count = collection[key] ? collection[key].count + 1 : 1;
+        collection[key] = { ...hatch, count, hatchedAt: new Date().toISOString() };
+        store.players[playerId] = collection;
+        await writeJson(collectionFile, store, 2);
+
+        const pokemonCount = Object.values(collection)
+            .filter(sameSpecies)
+            .reduce((sum, entry) => sum + entry.count, 0);
+        return { ...hatch, duplicate, pointsBonus, pokemonCount };
+    });
+}
+
+let availabilityPromise;
 async function hatchPokemon(playerId) {
     checkOdds();
     const catalog = await getCatalog();
-    const availability = await getGoAvailability();
+    availabilityPromise ??= Promise.all([loadAvailability('Shiny'), loadAvailability('Shadow')]);
+    const [shinyIds, shadowIds] = await availabilityPromise;
+
     const rarity = drawFromOdds(hatchRarityOdds, crypto.randomInt(10000));
-    const pokemonResult = await getPokemonForRarity(catalog, rarity.id);
-    const pokemonData = pokemonResult.entry;
-    const pokemonImages = pokemonResult.images;
-    const assignedVariant = getPokemonVariant(pokemonData.name);
+    const { entry, name, normal, shiny, poolSize } = await getPokemonForRarity(catalog, rarity.id);
+    const { id, speciesId, isLegendary, isDefault } = entry;
+    const shinyAvailable = shinyIds.has(speciesId) && Boolean(shiny) && shiny !== normal;
+    const variantId = variantByName.get(entry.name);
+    const variantName = variantId[0].toUpperCase() + variantId.slice(1);
+    const chancePercent = rarity.chance / 100;
 
-    let image = pokemonImages.normal;
-    const shinyAvailable = availability.shinyIds.has(pokemonData.speciesId)
-        && Boolean(pokemonImages.shiny)
-        && pokemonImages.shiny !== pokemonImages.normal;
-    const shadowAvailable = availability.shadowIds.has(pokemonData.speciesId);
-    const variantResult = getVariantResult(assignedVariant, shinyAvailable);
-    const variant = variantResult.variant;
-
-    if (variant.id === 'shiny' && shinyAvailable) {
-        image = pokemonImages.shiny;
-    }
-
-    const rarityInfo = formatRarity(rarity.id, pokemonResult.poolSize);
-
-    const hatch = {
+    return saveHatch(playerId, {
         pokemon: {
-            id: pokemonData.id,
-            speciesId: pokemonData.speciesId,
-            name: pokemonResult.details.name,
-            form: 'Standardform',
-            isLegendary: pokemonData.isLegendary,
-            isDefault: pokemonData.isDefault,
-            shinyAvailable: shinyAvailable,
-            shadowAvailable: shadowAvailable,
-            image: image,
-            normalImage: pokemonImages.normal
+            id, speciesId, name, form: 'Standardform', isLegendary, isDefault,
+            shinyAvailable,
+            shadowAvailable: shadowIds.has(speciesId),
+            image: variantId === 'shiny' && shinyAvailable ? shiny : normal,
+            normalImage: normal
         },
-        rarity: rarityInfo,
-        variant: variant,
-        fallbackMessage: variantResult.fallbackMessage,
-        probability: {
-            rarityPercent: rarity.chance / 100
-        }
-    };
-
-    return saveHatch(playerId, hatch);
+        rarity: { id: rarity.id, name: rarity.name, chancePercent, color: rarity.color, poolSize },
+        ...getVariantResult({ id: variantId, name: variantName }, shinyAvailable),
+        probability: { rarityPercent: chancePercent }
+    });
 }
 
 checkOdds();

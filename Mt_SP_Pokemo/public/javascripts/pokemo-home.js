@@ -1,160 +1,105 @@
 (function (global) {
-    const collectionKey = 'pokemoEggCollection';
     const field = document.getElementById('legendaryEnclosureField');
     const countLabel = document.getElementById('legendaryEnclosureCount');
+    if (!field || !countLabel) return;
 
-    if (!field || !countLabel) {
-        return;
-    }
+    const collectionKey = 'pokemoEggCollection';
+    const spriteBase = 'https://raw.githubusercontent.com/PokeAPI/sprites/';
+    const rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+    const rarityByName = global.pokemoEggRarityByName;
+    const total = global.pokemoEggPokemonCount;
 
-    const rarities = new Set(['common', 'uncommon', 'rare', 'epic', 'legendary']);
-    const rarityByPokemonName = global.pokemoEggRarityByName;
-    const possiblePokemonCount = global.pokemoEggPokemonCount;
-
-    if (!rarityByPokemonName || typeof rarityByPokemonName !== 'object'
-        || Object.keys(rarityByPokemonName).length === 0
-        || !Number.isSafeInteger(possiblePokemonCount) || possiblePokemonCount < 1) {
+    if (!rarityByName || typeof rarityByName !== 'object' || !Object.keys(rarityByName).length
+        || !Number.isSafeInteger(total) || total < 1) {
         console.error('Die Gehege-Seltenheiten konnten nicht geladen werden.');
         countLabel.textContent = 'Nicht verfügbar';
         return;
     }
 
-    function showCollectionError(error) {
-        console.error('Die lokale Ei-Sammlung konnte nicht angezeigt werden.', error);
-        field.replaceChildren();
-        countLabel.textContent = 'Nicht verfügbar';
-    }
-
     function readCollection() {
-        let savedCollection;
-        try {
-            savedCollection = global.localStorage.getItem(collectionKey);
-        } catch (error) {
-            showCollectionError(error);
-            return null;
-        }
-
-        if (!savedCollection) {
-            return {};
-        }
-
-        let collection;
-        try {
-            collection = JSON.parse(savedCollection);
-        } catch (error) {
-            showCollectionError(error);
-            return null;
-        }
-
+        const saved = global.localStorage.getItem(collectionKey);
+        const collection = saved ? JSON.parse(saved) : {};
         if (!collection || typeof collection !== 'object' || Array.isArray(collection)) {
-            showCollectionError(new Error('Die gespeicherte Ei-Sammlung hat ein ungültiges Format.'));
-            return null;
+            throw new Error('Die gespeicherte Ei-Sammlung hat ein ungültiges Format.');
         }
 
-        return collection;
-    }
+        const entries = [];
+        for (const [speciesId, pokemon] of Object.entries(collection)) {
+            if (!pokemon) continue;
+            const id = Number(speciesId);
+            const name = typeof pokemon.name === 'string' ? pokemon.name.trim() : '';
+            if (!Number.isSafeInteger(id) || id < 1 || !name) {
+                console.error('Ein ungültiger Eintrag in der Ei-Sammlung wurde übersprungen.', speciesId);
+                continue;
+            }
 
-    function getImageUrl(savedUrl, fallbackUrl) {
-        if (typeof savedUrl === 'string'
-            && (savedUrl.startsWith('/') && !savedUrl.startsWith('//')
-                || savedUrl.startsWith('https://raw.githubusercontent.com/PokeAPI/sprites/'))) {
-            return savedUrl;
+            // Auch ältere Einträge erhalten die aktuelle Seltenheit.
+            const rarity = rarityByName[name];
+            if (rarities.includes(rarity)) entries.push({ id, name, rarity, pokemon });
         }
-        return fallbackUrl;
+        return entries.sort((a, b) => a.id - b.id);
     }
 
-    function createPokemonCard(entry) {
+    function getImageUrl(url, fallback) {
+        if (typeof url !== 'string') return fallback;
+        const local = url.startsWith('/') && !url.startsWith('//');
+        return local || url.startsWith(spriteBase) ? url : fallback;
+    }
+
+    function createPokemonCard({ id, name, rarity, pokemon }) {
         const card = document.createElement('figure');
-        const rarityClass = rarities.has(entry.rarity) ? ` rarity-${entry.rarity}` : '';
-        card.className = `legendary-display-card${rarityClass}`;
+        card.className = `legendary-display-card rarity-${rarity}`;
         card.setAttribute('role', 'listitem');
 
         const image = document.createElement('img');
-        image.alt = entry.name.replace(/-/g, ' ');
+        image.alt = name.replace(/-/g, ' ');
         image.loading = 'lazy';
         image.decoding = 'async';
 
-        const artworkUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${entry.id}.png`;
-        const spriteUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${entry.id}.png`;
-        const imageUrl = getImageUrl(entry.image, artworkUrl);
-        let fallbackUrl = getImageUrl(entry.normalImage, spriteUrl);
-        if (fallbackUrl === imageUrl) {
-            fallbackUrl = imageUrl === spriteUrl ? artworkUrl : spriteUrl;
-        }
-        let usedFallback = false;
+        const sprites = spriteBase + 'master/sprites/pokemon/';
+        const artwork = `${sprites}other/official-artwork/${id}.png`;
+        const sprite = `${sprites}${id}.png`;
+        const source = getImageUrl(pokemon.image, artwork);
+        let fallback = getImageUrl(pokemon.normalImage, sprite);
+        if (fallback === source) fallback = source === sprite ? artwork : sprite;
 
-        image.onerror = function () {
-            if (!usedFallback && imageUrl !== fallbackUrl) {
-                usedFallback = true;
-                image.src = fallbackUrl;
-                return;
+        image.onerror = () => {
+            if (fallback) {
+                image.src = fallback;
+                fallback = null;
+            } else {
+                image.hidden = true;
+                console.error(`Das Bild für ${name} konnte nicht geladen werden.`);
             }
-
-            image.hidden = true;
-            console.error(`Das Bild für ${entry.name} konnte nicht geladen werden.`);
         };
-        image.src = imageUrl;
+        image.src = source;
         card.appendChild(image);
 
-        if (entry.count > 1) {
-            const duplicateCount = document.createElement('span');
-            duplicateCount.className = 'legendary-display-count';
-            duplicateCount.textContent = `x${entry.count}`;
-            duplicateCount.setAttribute('aria-label', `${entry.count} Exemplare`);
-            card.appendChild(duplicateCount);
+        if (Number.isSafeInteger(pokemon.count) && pokemon.count > 1) {
+            const badge = document.createElement('span');
+            badge.className = 'legendary-display-count';
+            badge.textContent = `x${pokemon.count}`;
+            badge.setAttribute('aria-label', `${pokemon.count} Exemplare`);
+            card.appendChild(badge);
         }
-
         return card;
     }
 
     function renderCollection() {
-        const collection = readCollection();
-        if (!collection) {
-            return;
+        try {
+            const entries = readCollection();
+            field.replaceChildren(...entries.map(createPokemonCard));
+            countLabel.textContent = `${entries.length} / ${total} gesammelt`;
+        } catch (error) {
+            console.error('Die lokale Ei-Sammlung konnte nicht angezeigt werden.', error);
+            field.replaceChildren();
+            countLabel.textContent = 'Nicht verfügbar';
         }
-
-        const entries = [];
-        Object.entries(collection).forEach(([speciesId, pokemon]) => {
-            if (!pokemon) {
-                return;
-            }
-
-            const id = Number(speciesId);
-            if (!Number.isSafeInteger(id) || id < 1
-                || typeof pokemon.name !== 'string' || pokemon.name.trim() === '') {
-                console.error('Ein ungültiger Eintrag in der Ei-Sammlung wurde übersprungen.', speciesId);
-                return;
-            }
-
-            const name = pokemon.name.trim();
-            const rarity = rarityByPokemonName[name];
-            if (!rarity || !rarities.has(rarity)) {
-                return;
-            }
-
-            entries.push({
-                id,
-                name,
-                rarity,
-                image: pokemon.image,
-                normalImage: pokemon.normalImage,
-                count: Number.isSafeInteger(pokemon.count) && pokemon.count > 0
-                    ? pokemon.count
-                    : 1
-            });
-        });
-        entries.sort((first, second) => first.id - second.id);
-
-        field.replaceChildren(...entries.map(createPokemonCard));
-        countLabel.textContent = `${entries.length} / ${possiblePokemonCount} gesammelt`;
     }
 
     global.addEventListener('pokemo-egg-collection-change', renderCollection);
     global.addEventListener('storage', (event) => {
-        if (event.key === collectionKey) {
-            renderCollection();
-        }
+        if (event.key === collectionKey) renderCollection();
     });
-
     renderCollection();
 })(window);

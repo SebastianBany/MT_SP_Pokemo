@@ -2,83 +2,61 @@
     const storageKey = 'pokemoProgression';
     const pointsToEvolve = 100;
     const maxLevel = 3;
-    const evolutionLines = new Map([
-        [1, [1, 2, 3]],
-        [4, [4, 5, 6]],
-        [7, [7, 8, 9]]
-    ]);
+    const xpPerWin = [5, 2, 1];
+    const xpPerLoss = [2, 1, 2];
     const levelElement = document.getElementById('profileLevel');
     const xpBar = document.querySelector('.xp-bar');
     const xpProgress = document.querySelector('.xp-progress');
     const xpLabel = document.querySelector('.xp-label');
 
-    function readProgress() {
-        const savedProgress = global.localStorage.getItem(storageKey);
-        if (savedProgress === null) {
-            return { level: 1, xp: 0 };
-        }
+    function getProgress() {
+        const saved = global.localStorage.getItem(storageKey);
+        if (saved === null) return { level: 1, xp: 0 };
 
-        const progress = JSON.parse(savedProgress);
-        if (!progress
-            || !Number.isSafeInteger(progress.level)
-            || progress.level < 1
-            || progress.level > maxLevel
-            || !Number.isSafeInteger(progress.xp)
-            || progress.xp < 0
-            || (progress.level < maxLevel && progress.xp >= pointsToEvolve)) {
+        const progress = JSON.parse(saved);
+        const { level, xp } = progress || {};
+        if (!Number.isSafeInteger(level) || level < 1 || level > maxLevel
+            || !Number.isSafeInteger(xp) || xp < 0
+            || (level < maxLevel && xp >= pointsToEvolve)) {
             throw new Error('The saved Pokemo progression is invalid.');
         }
-
         return progress;
     }
 
     function render() {
-        const progress = readProgress();
-        if (levelElement) {
-            levelElement.textContent = `Level ${progress.level}`;
-        }
-        if (xpProgress) {
-            xpProgress.style.width = `${Math.min(progress.xp, pointsToEvolve)}%`;
-        }
-        if (xpBar) {
-            xpBar.setAttribute('aria-valuenow',
-                String(Math.min(progress.xp, pointsToEvolve)));
-        }
-        if (xpLabel) {
-            xpLabel.textContent = progress.level < maxLevel
-                ? `${progress.xp} / ${pointsToEvolve} XP`
-                : `${progress.xp} XP`;
-            xpLabel.title = progress.level < maxLevel
-                ? `${pointsToEvolve - progress.xp} XP bis zur nächsten Entwicklung`
-                : 'Maximale Entwicklung erreicht; XP werden weiter gesammelt.';
-        }
+        const { level, xp } = getProgress();
+        const percent = Math.min(xp, pointsToEvolve);
+        if (levelElement) levelElement.textContent = `Level ${level}`;
+        if (xpProgress) xpProgress.style.width = `${percent}%`;
+        xpBar?.setAttribute('aria-valuenow', String(percent));
+        if (!xpLabel) return;
+
+        xpLabel.textContent = level < maxLevel ? `${xp} / ${pointsToEvolve} XP` : `${xp} XP`;
+        xpLabel.title = level < maxLevel
+            ? `${pointsToEvolve - xp} XP bis zur nächsten Entwicklung`
+            : 'Maximale Entwicklung erreicht; XP werden weiter gesammelt.';
     }
 
-    function getProgress() {
-        return { ...readProgress() };
+    function notify(progress, previousLevel) {
+        render();
+        global.dispatchEvent(new CustomEvent('pokemo-progression-change', {
+            detail: { ...progress, formChanged: progress.level !== previousLevel }
+        }));
+        return progress;
     }
 
     function reset() {
-        const previousLevel = readProgress().level;
+        const previousLevel = getProgress().level;
         global.localStorage.removeItem(storageKey);
-        const progress = readProgress();
-        render();
-        global.dispatchEvent(new CustomEvent('pokemo-progression-change', {
-            detail: {
-                ...progress,
-                formChanged: previousLevel !== progress.level
-            }
-        }));
-        return { ...progress };
+        return notify(getProgress(), previousLevel);
     }
 
     function getActivePokemonId(starterPokemonId) {
-        const line = evolutionLines.get(starterPokemonId);
-        if (!line) {
+        if (![1, 4, 7].includes(starterPokemonId)) {
             throw new RangeError('Choose one of the three starter Pokémon.');
         }
-
-        return line[readProgress().level - 1];
+        // Die drei Entwicklungsreihen haben fortlaufende IDs: 1–3, 4–6 und 7–9.
+        return starterPokemonId + getProgress().level - 1;
     }
 
     function completeGame(wasLoss) {
@@ -86,51 +64,29 @@
             throw new TypeError('The game result must indicate whether it was a loss.');
         }
 
-        const progress = readProgress();
-        const previousLevel = progress.level;
-        if (wasLoss) {
-            const lostXp = progress.level === 2 ? 1 : 2;
-            if (progress.xp < lostXp) {
-                progress.level = Math.max(1, progress.level - 1);
-                progress.xp = 0;
-            } else {
-                progress.xp -= lostXp;
-            }
-        } else {
-            const earnedXp = progress.level === 1 ? 5 : progress.level === 2 ? 2 : 1;
-            if (!Number.isSafeInteger(progress.xp + earnedXp)) {
-                throw new RangeError('The saved Pokemo XP is too large.');
-            }
+        const progress = getProgress();
+        const level = progress.level;
+        const change = wasLoss ? -xpPerLoss[level - 1] : xpPerWin[level - 1];
+        progress.xp += change;
+        if (!Number.isSafeInteger(progress.xp)) {
+            throw new RangeError('The saved Pokemo XP is too large.');
+        }
 
-            progress.xp += earnedXp;
-            if (progress.level < maxLevel && progress.xp >= pointsToEvolve) {
-                progress.level += 1;
-                progress.xp = 0;
-            }
+        if (progress.xp < 0) {
+            progress.level = Math.max(1, level - 1);
+            progress.xp = 0;
+        } else if (level < maxLevel && progress.xp >= pointsToEvolve) {
+            progress.level++;
+            progress.xp = 0;
         }
 
         global.localStorage.setItem(storageKey, JSON.stringify(progress));
-        render();
-        global.dispatchEvent(new CustomEvent('pokemo-progression-change', {
-            detail: {
-                ...progress,
-                formChanged: progress.level !== previousLevel
-            }
-        }));
-        return { ...progress };
+        return notify(progress, level);
     }
 
-    global.PokemoProgression = Object.freeze({
-        completeGame,
-        getActivePokemonId,
-        getProgress,
-        reset
-    });
+    global.PokemoProgression = Object.freeze({ completeGame, getActivePokemonId, getProgress, reset });
     global.addEventListener('storage', (event) => {
-        if (event.key === storageKey) {
-            render();
-        }
+        if (event.key === storageKey) render();
     });
-
     render();
 })(window);

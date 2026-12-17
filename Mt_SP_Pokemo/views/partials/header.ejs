@@ -69,7 +69,7 @@
 
 			<button class="egg-open-button" id="eggOpenButton" type="button" onclick="openEgg()">Ei öffnen</button>
 		</dialog>
-		
+
 		<dialog class="drawer drawer-end" tabindex="-1" id="navbarNavAltMarkup" aria-labelledby="navbarNavAltMarkupLabel">
 			<div class="drawer-header">
 				<h2 class="drawer-title" id="navbarNavAltMarkupLabel">Menü</h2>
@@ -89,39 +89,29 @@
 	var usernameInput = document.getElementById('username');
 	var menu = document.getElementById('navbarNavAltMarkup');
 	var menuButton = document.querySelector('.navbar-toggler');
-
 	usernameInput.value = localStorage.getItem('username') || '';
 
 	function updateWelcomeTitle() {
-		var welcomeTitle = document.getElementById('welcomeTitle');
-		var username = usernameInput.value.trim();
-		if (welcomeTitle) {
-			welcomeTitle.textContent = username
-				? username + ', willkommen bei Pokemo'
-				: 'Willkommen bei Pokemo';
-		}
+		const title = document.getElementById('welcomeTitle');
+		const name = usernameInput.value.trim();
+		if (title) title.textContent = name ? name + ', willkommen bei Pokemo' : 'Willkommen bei Pokemo';
 	}
 
-	usernameInput.addEventListener('input', function () {
+	document.addEventListener('DOMContentLoaded', updateWelcomeTitle);
+	usernameInput.addEventListener('input', () => {
 		localStorage.setItem('username', usernameInput.value);
 		updateWelcomeTitle();
 	});
-
-	document.addEventListener('DOMContentLoaded', updateWelcomeTitle);
-	window.addEventListener('storage', function (event) {
-		if (event.key === 'username') {
-			usernameInput.value = event.newValue || '';
-			updateWelcomeTitle();
-		}
+	window.addEventListener('storage', (event) => {
+		if (event.key !== 'username') return;
+		usernameInput.value = event.newValue || '';
+		updateWelcomeTitle();
 	});
 
 	function toggleMenu() {
-		if (menu.open) {
-			closeMenu();
-		} else {
-			menu.show();
-			menuButton.setAttribute('aria-expanded', 'true');
-		}
+		if (menu.open) return closeMenu();
+		menu.show();
+		menuButton.setAttribute('aria-expanded', 'true');
 	}
 
 	function closeMenu() {
@@ -129,7 +119,7 @@
 		menuButton.setAttribute('aria-expanded', 'false');
 	}
 
-	document.addEventListener('click', function (event) {
+	document.addEventListener('click', (event) => {
 		if (menu.open && !menu.contains(event.target) && !menuButton.contains(event.target)) {
 			closeMenu();
 		}

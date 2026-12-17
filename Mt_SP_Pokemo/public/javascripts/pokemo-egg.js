@@ -5,245 +5,183 @@
 
     const collectionKey = 'pokemoEggCollection';
     const eggCost = 5000;
-    const prefersReducedMotion = global.matchMedia
-        && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const rouletteFrameDelays = prefersReducedMotion
-        ? [117, 150, 183, 217, 267]
-        : [67, 83, 117, 150, 183, 217, 267];
-    const variantClasses = [
-        'variant-shiny',
-        'variant-golden',
-        'variant-diamond',
-        'variant-rainbow',
-        'variant-shadow'
-    ];
+    const price = `${eggCost.toLocaleString('de-DE')} Pokemo-Punkte`;
+    const loadingMessage = 'Ziehbare Legendäre werden geladen ...';
+    const poolError = 'Die ziehbaren Pokémon konnten nicht geladen werden.';
+    const hatchError = 'Das Ei konnte nicht geöffnet werden.';
+    const reducedMotion = global.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const frameDelays = [67, 83, 117, 150, 183, 217, 267].slice(reducedMotion ? 2 : 0);
+    const variantClasses = ['variant-shiny', 'variant-golden', 'variant-diamond', 'variant-rainbow', 'variant-shadow'];
+
+    const box = document.getElementById('eggBox');
+    const openButton = document.getElementById('eggOpenButton');
+    const message = document.getElementById('eggMessage');
+    const animation = document.getElementById('eggAnimation');
+    const eggImage = document.getElementById('eggSpinnerImage');
+    const pokemonImage = document.getElementById('eggPokemonImage');
+    const pokemonName = document.getElementById('eggPokemonName');
+    const rouletteName = document.getElementById('eggRouletteName');
+    const variantText = document.getElementById('eggVariant');
+    const resultArea = document.querySelector('.egg-result-area');
+
     let isOpening = false;
     let roulettePool = null;
-    let roulettePoolPromise = null;
-
-    function formatPoints(points) {
-        return points.toLocaleString('de-DE');
-    }
+    let poolRequest = null;
 
     function updateOpenButton() {
-        const openButton = document.getElementById('eggOpenButton');
-        if (!openButton) {
-            return;
-        }
-
+        if (!openButton) return;
         const balance = global.PokemoPoints.getBalance();
-        const isLoadingPool = Boolean(roulettePoolPromise && !roulettePool);
-        openButton.textContent = `Ei öffnen – ${formatPoints(eggCost)} Pokemo-Punkte`;
+        openButton.textContent = `Ei öffnen – ${price}`;
         openButton.hidden = isOpening;
-        openButton.disabled = isOpening || isLoadingPool || balance < eggCost;
-    }
-
-    function loadRoulettePool() {
-        if (roulettePool) {
-            return Promise.resolve(roulettePool);
-        }
-        if (!roulettePoolPromise) {
-            roulettePoolPromise = fetch('/api/egg/pool', {
-                credentials: 'same-origin'
-            })
-                .then(async (response) => {
-                    const pool = await response.json();
-                    if (!response.ok) {
-                        throw new Error(pool.error || 'Die ziehbaren Pokémon konnten nicht geladen werden.');
-                    }
-                    if (!Array.isArray(pool) || pool.length === 0 || pool.some((pokemon) =>
-                        !pokemon
-                        || !Number.isSafeInteger(pokemon.id)
-                        || typeof pokemon.name !== 'string'
-                        || typeof pokemon.image !== 'string'
-                        || typeof pokemon.fallbackImage !== 'string')) {
-                        throw new Error('Der Ei-Pokémon-Pool ist ungültig.');
-                    }
-                    roulettePool = pool;
-                    return roulettePool;
-                })
-                .catch((error) => {
-                    roulettePoolPromise = null;
-                    throw error;
-                })
-                .finally(updateOpenButton);
-        }
-        return roulettePoolPromise;
+        const loading = poolRequest !== null && !roulettePool;
+        openButton.disabled = isOpening || loading || balance < eggCost;
     }
 
     function showInsufficientBalance(balance) {
-        const missingPoints = eggCost - balance;
-        document.getElementById('eggMessage').textContent =
-            `Ein Ei kostet ${formatPoints(eggCost)} Pokemo-Punkte. Dir fehlen ${formatPoints(missingPoints)} ${missingPoints === 1 ? 'Punkt' : 'Punkte'}.`;
+        const missing = eggCost - balance;
+        const unit = missing === 1 ? 'Punkt' : 'Punkte';
+        message.textContent = `Ein Ei kostet ${price}. Dir fehlen ${missing.toLocaleString('de-DE')} ${unit}.`;
+    }
+
+    function isValidCandidate(pokemon) {
+        return pokemon && Number.isSafeInteger(pokemon.id)
+            && typeof pokemon.name === 'string'
+            && typeof pokemon.image === 'string'
+            && typeof pokemon.fallbackImage === 'string';
+    }
+
+    async function readPool(response) {
+        const pool = await response.json();
+        if (!response.ok) throw new Error(pool.error || poolError);
+        if (!Array.isArray(pool) || !pool.length || !pool.every(isValidCandidate)) {
+            throw new Error('Der Ei-Pokémon-Pool ist ungültig.');
+        }
+        roulettePool = pool;
+        return pool;
+    }
+
+    function loadRoulettePool() {
+        if (roulettePool) return Promise.resolve(roulettePool);
+        // Dialog und Kauf teilen sich dieselbe laufende Anfrage.
+        if (poolRequest) return poolRequest;
+        poolRequest = fetch('/api/egg/pool', { credentials: 'same-origin' })
+            .then(readPool)
+            .catch((error) => {
+                poolRequest = null;
+                throw error;
+            })
+            .finally(updateOpenButton);
+        return poolRequest;
+    }
+
+    function showEgg() {
+        eggImage.hidden = false;
+        pokemonImage.hidden = true;
+        rouletteName.hidden = true;
     }
 
     function resetEggDisplay() {
-        const eggAnimation = document.getElementById('eggAnimation');
-        const eggImage = document.getElementById('eggSpinnerImage');
-        const pokemonImage = document.getElementById('eggPokemonImage');
-        const pokemonName = document.getElementById('eggPokemonName');
-        const rouletteName = document.getElementById('eggRouletteName');
-        const variantText = document.getElementById('eggVariant');
-        const resultArea = document.querySelector('.egg-result-area');
-
-        eggAnimation.hidden = false;
-        eggAnimation.classList.remove('is-spinning');
-        eggImage.hidden = false;
-        pokemonImage.hidden = true;
+        showEgg();
+        animation.hidden = false;
+        animation.classList.remove('is-spinning');
         pokemonImage.alt = '';
         pokemonImage.classList.remove(...variantClasses, 'is-revealing');
         pokemonImage.onanimationend = null;
         pokemonName.textContent = '';
-        rouletteName.hidden = true;
         rouletteName.textContent = '';
         variantText.textContent = '';
         variantText.className = 'egg-variant';
         resultArea.className = 'egg-result-area';
-        document.getElementById('eggMessage').textContent =
-            'Klicke auf „Ei öffnen“, um ein Pokemo zu ziehen.';
-    }
-
-    function startPokemonRoulette(pool) {
-        const eggImage = document.getElementById('eggSpinnerImage');
-        const pokemonImage = document.getElementById('eggPokemonImage');
-        const pokemonName = document.getElementById('eggRouletteName');
-        let index = 0;
-        let frameIndex = 0;
-        let timeoutId = null;
-        let isStopped = false;
-        let resolveFinished;
-        const finished = new Promise((resolve) => {
-            resolveFinished = resolve;
-        });
-
-        function showPokemon() {
-            const pokemon = pool[index];
-            const imageUrl = pokemon.image;
-            pokemonImage.onerror = () => {
-                if (pokemonImage.src === imageUrl) {
-                    pokemonImage.src = pokemon.fallbackImage;
-                }
-            };
-            pokemonImage.src = imageUrl;
-            pokemonImage.alt = '';
-            pokemonImage.hidden = false;
-            pokemonName.textContent = pokemon.name.replace(/-/g, ' ');
-        }
-
-        function scheduleNextFrame() {
-            timeoutId = global.setTimeout(() => {
-                timeoutId = null;
-                if (isStopped) {
-                    return;
-                }
-                if (frameIndex === rouletteFrameDelays.length - 1) {
-                    pokemonImage.hidden = true;
-                    eggImage.hidden = false;
-                    pokemonName.hidden = true;
-                    resolveFinished();
-                    return;
-                }
-
-                index = (index + 1) % pool.length;
-                frameIndex += 1;
-                showPokemon();
-                scheduleNextFrame();
-            }, rouletteFrameDelays[frameIndex]);
-        }
-
-        eggImage.hidden = true;
-        pokemonName.hidden = false;
-        showPokemon();
-        scheduleNextFrame();
-
-        return {
-            finished,
-            stop(keepPokemon) {
-                if (isStopped) {
-                    return;
-                }
-                isStopped = true;
-                if (timeoutId !== null) {
-                    global.clearTimeout(timeoutId);
-                }
-                pokemonImage.onerror = null;
-                pokemonName.hidden = true;
-                if (!keepPokemon) {
-                    pokemonImage.hidden = true;
-                    eggImage.hidden = false;
-                }
-            }
-        };
+        message.textContent = 'Klicke auf „Ei öffnen“, um ein Pokemo zu ziehen.';
     }
 
     function openEggBox() {
-        const box = document.getElementById('eggBox');
-        const wasClosed = box && !box.open;
-        if (wasClosed) {
+        if (box && !box.open) {
             box.showModal();
             resetEggDisplay();
         }
-
         const balance = global.PokemoPoints.getBalance();
         if (balance < eggCost) {
             showInsufficientBalance(balance);
         } else if (!roulettePool) {
-            const message = document.getElementById('eggMessage');
-            message.textContent = 'Ziehbare Legendäre werden geladen ...';
-            loadRoulettePool()
-                .then(() => {
-                    if (box && box.open && !isOpening) {
-                        message.textContent = 'Klicke auf „Ei öffnen“, um ein Legendäres zu ziehen.';
-                    }
-                })
-                .catch((error) => {
-                    console.error('Die ziehbaren Ei-Pokémon konnten nicht geladen werden.', error);
-                    if (box && box.open && !isOpening) {
-                        message.textContent = error.message
-                            || 'Die ziehbaren Pokémon konnten nicht geladen werden.';
-                    }
-                });
+            message.textContent = loadingMessage;
+            loadRoulettePool().then(() => {
+                if (box?.open && !isOpening) {
+                    message.textContent = 'Klicke auf „Ei öffnen“, um ein Legendäres zu ziehen.';
+                }
+            }).catch((error) => {
+                console.error('Die ziehbaren Ei-Pokémon konnten nicht geladen werden.', error);
+                if (box?.open && !isOpening) message.textContent = error.message || poolError;
+            });
         }
         updateOpenButton();
     }
 
     function closeEggBox() {
-        const box = document.getElementById('eggBox');
-        if (box && box.open) {
-            box.close();
+        if (box?.open) box.close();
+    }
+
+    function startPokemonRoulette(pool) {
+        let timer = null;
+        let stopped = false;
+        eggImage.hidden = true;
+        rouletteName.hidden = false;
+
+        const finished = new Promise((resolve) => {
+            function showFrame(index) {
+                if (stopped) return;
+                if (index === frameDelays.length) {
+                    timer = null;
+                    showEgg();
+                    resolve();
+                    return;
+                }
+
+                const pokemon = pool[index % pool.length];
+                pokemonImage.onerror = () => {
+                    if (pokemonImage.src === pokemon.image) pokemonImage.src = pokemon.fallbackImage;
+                };
+                pokemonImage.src = pokemon.image;
+                pokemonImage.alt = '';
+                pokemonImage.hidden = false;
+                rouletteName.textContent = pokemon.name.replace(/-/g, ' ');
+                timer = global.setTimeout(() => showFrame(index + 1), frameDelays[index]);
+            }
+            showFrame(0);
+        });
+
+        function stop(keepPokemon) {
+            if (stopped) return;
+            stopped = true;
+            if (timer !== null) global.clearTimeout(timer);
+            pokemonImage.onerror = null;
+            rouletteName.hidden = true;
+            if (!keepPokemon) showEgg();
         }
+        return { finished, stop };
     }
 
-    function formatChance(chance) {
-        return `${chance.toLocaleString('de-DE', { maximumFractionDigits: 12 })} %`;
+    function notifyCollectionChange() {
+        global.dispatchEvent(new global.Event('pokemo-egg-collection-change'));
     }
 
-    function getSavedCollection() {
-        const savedCollection = localStorage.getItem(collectionKey);
-        return savedCollection ? JSON.parse(savedCollection) : {};
-    }
+    function saveLocalCopy({ pokemon, rarity, pokemonCount }) {
+        const saved = localStorage.getItem(collectionKey);
+        const collection = saved ? JSON.parse(saved) : {};
+        const previous = collection[pokemon.speciesId]?.count;
+        const localCount = Number.isSafeInteger(previous) ? previous + 1 : 1;
+        const serverCount = Number.isSafeInteger(pokemonCount) && pokemonCount > 0 ? pokemonCount : localCount;
 
-    function saveLocalCopy(hatch) {
-        const collection = getSavedCollection();
-        const pokemonId = String(hatch.pokemon.speciesId);
-        const previous = collection[pokemonId] || {};
-        const previousCount = Number.isSafeInteger(previous.count) ? previous.count : 0;
-
-        collection[pokemonId] = {
-            name: hatch.pokemon.name,
-            rarity: hatch.rarity.id,
+        collection[pokemon.speciesId] = {
+            name: pokemon.name,
+            rarity: rarity.id,
             variant: 'normal',
-            image: hatch.pokemon.normalImage,
-            normalImage: hatch.pokemon.normalImage,
-            count: Math.max(
-                previousCount + 1,
-                Number.isSafeInteger(hatch.pokemonCount) && hatch.pokemonCount > 0
-                    ? hatch.pokemonCount
-                    : previousCount + 1
-            )
+            image: pokemon.normalImage,
+            normalImage: pokemon.normalImage,
+            count: Math.max(localCount, serverCount)
         };
         localStorage.setItem(collectionKey, JSON.stringify(collection));
-        global.dispatchEvent(new global.Event('pokemo-egg-collection-change'));
+        notifyCollectionChange();
     }
 
     async function resetCollection() {
@@ -255,79 +193,77 @@
         if (!response.ok) {
             throw new Error('Die Legendär-Sammlung konnte nicht zurückgesetzt werden.');
         }
-
         localStorage.removeItem(collectionKey);
-        global.dispatchEvent(new global.Event('pokemo-egg-collection-change'));
+        notifyCollectionChange();
     }
 
-    function updateResult(hatch) {
-        const resultArea = document.querySelector('.egg-result-area');
-        const pokemonImage = document.getElementById('eggPokemonImage');
-        const pokemonName = document.getElementById('eggPokemonName');
-        const variantText = document.getElementById('eggVariant');
-        const message = document.getElementById('eggMessage');
-
+    function showPokemon({ pokemon, rarity, probability }) {
         resultArea.className = 'egg-result-area';
         pokemonImage.classList.remove(...variantClasses, 'is-revealing');
-
-        pokemonImage.onerror = function () {
+        pokemonImage.onerror = () => {
             pokemonImage.hidden = true;
             message.textContent = 'Das Pokemo wurde gespeichert, aber sein Bild konnte nicht geladen werden.';
         };
-        pokemonImage.src = hatch.pokemon.normalImage;
-        pokemonImage.alt = hatch.pokemon.name;
+        pokemonImage.src = pokemon.normalImage;
+        pokemonImage.alt = pokemon.name;
         pokemonImage.hidden = false;
         pokemonImage.classList.add('is-revealing');
         pokemonImage.onanimationend = (event) => {
-            if (event.animationName === 'egg-pokemon-reveal') {
-                pokemonImage.classList.remove('is-revealing');
-                pokemonImage.onanimationend = null;
-                resultArea.className = `egg-result-area egg-result-${hatch.rarity.id}`;
-            }
+            if (event.animationName !== 'egg-pokemon-reveal') return;
+            pokemonImage.classList.remove('is-revealing');
+            pokemonImage.onanimationend = null;
+            resultArea.className = `egg-result-area egg-result-${rarity.id}`;
         };
-        pokemonName.textContent = hatch.pokemon.name.replace(/-/g, ' ');
-        variantText.textContent =
-            `${hatch.rarity.name} (${formatChance(hatch.probability.rarityPercent)})`;
-        variantText.className = `egg-variant rarity-label-${hatch.rarity.id}`;
 
-        let resultMessage = hatch.duplicate
+        pokemonName.textContent = pokemon.name.replace(/-/g, ' ');
+        const chance = probability.rarityPercent.toLocaleString('de-DE', { maximumFractionDigits: 12 });
+        variantText.textContent = `${rarity.name} (${chance} %)`;
+        variantText.className = `egg-variant rarity-label-${rarity.id}`;
+    }
+
+    function addPoints(amount) {
+        global.PokemoPoints.setBalance(global.PokemoPoints.getBalance() + amount);
+    }
+
+    function saveRewards(hatch) {
+        let result = hatch.duplicate
             ? `Duplikat! Du erhältst ${hatch.pointsBonus} Pokemo-Punkte.`
             : `${hatch.pokemon.form} wurde deiner Sammlung hinzugefügt.`;
+
+        // Ein Fehler beim Speichern soll die anderen Belohnungen nicht verhindern.
         try {
             global.PokemoAchievements.recordEggHatch();
         } catch (error) {
             console.error('Das Abzeichen „Frisch geschlüpft“ konnte nicht gespeichert werden.', error);
-            resultMessage += ' Das Abzeichen konnte nicht gespeichert werden.';
+            result += ' Das Abzeichen konnte nicht gespeichert werden.';
         }
         try {
             saveLocalCopy(hatch);
         } catch (error) {
             console.error('Die lokale Kopie der Sammlung konnte nicht aktualisiert werden.', error);
-            resultMessage += ' Die lokale Sammlung konnte nicht aktualisiert werden.';
+            result += ' Die lokale Sammlung konnte nicht aktualisiert werden.';
         }
-
         if (hatch.pointsBonus > 0) {
             try {
-                global.PokemoPoints.setBalance(
-                    global.PokemoPoints.getBalance() + hatch.pointsBonus
-                );
+                addPoints(hatch.pointsBonus);
             } catch (error) {
                 console.error('Der Duplikat-Bonus konnte nicht gespeichert werden.', error);
-                resultMessage += ' Der Punktebonus konnte nicht gespeichert werden.';
+                result += ' Der Punktebonus konnte nicht gespeichert werden.';
             }
         }
+        message.textContent = result;
+    }
 
-        message.textContent = resultMessage;
+    function requestHatch() {
+        return fetch('/api/egg/hatch', {
+            method: 'POST',
+            headers: { 'X-Pokemo-Request': 'egg-hatch' },
+            credentials: 'same-origin'
+        }).then(async (response) => ({ response, result: await response.json() }));
     }
 
     async function openEgg() {
-        if (isOpening) {
-            return;
-        }
-
-        const eggAnimation = document.getElementById('eggAnimation');
-        const message = document.getElementById('eggMessage');
-
+        if (isOpening) return;
         const balance = global.PokemoPoints.getBalance();
         if (balance < eggCost) {
             showInsufficientBalance(balance);
@@ -338,67 +274,52 @@
         isOpening = true;
         updateOpenButton();
         resetEggDisplay();
-        message.textContent = roulettePool
-            ? 'Die Legendären rotieren ...'
-            : 'Ziehbare Legendäre werden geladen ...';
+        message.textContent = roulettePool ? 'Die Legendären rotieren ...' : loadingMessage;
 
         let charged = false;
-        let stopRoulette = () => {};
+        let roulette;
         try {
             const pool = await loadRoulettePool();
-            const availableBalance = global.PokemoPoints.getBalance();
-            if (availableBalance < eggCost) {
-                showInsufficientBalance(availableBalance);
+            // Der Punktestand kann sich während des Ladens geändert haben.
+            const available = global.PokemoPoints.getBalance();
+            if (available < eggCost) {
+                showInsufficientBalance(available);
                 return;
             }
-
-            global.PokemoPoints.setBalance(availableBalance - eggCost);
+            global.PokemoPoints.setBalance(available - eggCost);
             charged = true;
-            eggAnimation.classList.add('is-spinning');
+            animation.classList.add('is-spinning');
             message.textContent = 'Die ziehbaren Legendären rotieren ...';
-            const roulette = startPokemonRoulette(pool);
-            stopRoulette = roulette.stop;
-            const hatchRequest = fetch('/api/egg/hatch', {
-                method: 'POST',
-                headers: { 'X-Pokemo-Request': 'egg-hatch' },
-                credentials: 'same-origin'
-            }).then(async (response) => ({
-                response,
-                result: await response.json()
-            }));
-            const [, hatch] = await Promise.all([
-                roulette.finished,
-                hatchRequest
-            ]);
-            const { response, result } = hatch;
-            if (!response.ok) {
-                throw new Error(result.error || 'Das Ei konnte nicht geöffnet werden.');
-            }
+            roulette = startPokemonRoulette(pool);
+
+            // Erst anzeigen, wenn Server und Animation fertig sind.
+            const [hatch] = await Promise.all([requestHatch(), roulette.finished]);
+            if (!hatch.response.ok) throw new Error(hatch.result.error || hatchError);
 
             charged = false;
-            stopRoulette(true);
-            document.getElementById('eggSpinnerImage').hidden = true;
-            eggAnimation.classList.remove('is-spinning');
-            updateResult(result);
+            roulette.stop(true);
+            eggImage.hidden = true;
+            animation.classList.remove('is-spinning');
+            showPokemon(hatch.result);
+            saveRewards(hatch.result);
         } catch (error) {
-            let failureMessage = error instanceof TypeError
+            let failure = error instanceof TypeError
                 ? 'Der Spielserver ist nicht erreichbar. Bitte starte ihn neu und versuche es noch einmal.'
-                : error.message || 'Das Ei konnte nicht geöffnet werden.';
+                : error.message || hatchError;
             if (charged) {
                 try {
-                    global.PokemoPoints.setBalance(global.PokemoPoints.getBalance() + eggCost);
+                    addPoints(eggCost);
                 } catch (refundError) {
                     console.error('Der Ei-Kauf konnte nicht erstattet werden.', refundError);
-                    failureMessage += ' Die Rückerstattung der Punkte ist fehlgeschlagen.';
+                    failure += ' Die Rückerstattung der Punkte ist fehlgeschlagen.';
                 }
             }
-            stopRoulette();
-            eggAnimation.classList.remove('is-spinning');
-            eggAnimation.hidden = false;
-            message.textContent = failureMessage;
+            roulette?.stop();
+            animation.classList.remove('is-spinning');
+            animation.hidden = false;
+            message.textContent = failure;
             console.error('Das Pokemo-Ei konnte nicht ausgebrütet werden.', error);
         } finally {
-            stopRoulette();
             isOpening = false;
             updateOpenButton();
         }
@@ -410,17 +331,10 @@
     global.PokemoEggCollection = Object.freeze({ reset: resetCollection });
 
     document.addEventListener('DOMContentLoaded', () => {
-        const box = document.getElementById('eggBox');
-        if (box) {
-            box.addEventListener('click', (event) => {
-                if (event.target === box) {
-                    closeEggBox();
-                }
-            });
-        }
-
+        box?.addEventListener('click', (event) => {
+            if (event.target === box) closeEggBox();
+        });
         updateOpenButton();
     });
-
     global.addEventListener('pokemo-points-change', updateOpenButton);
 })(window);
