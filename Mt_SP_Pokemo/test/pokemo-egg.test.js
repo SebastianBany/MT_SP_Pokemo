@@ -53,6 +53,7 @@ function createEggHarness(balance, response, poolResponse, deferAnimation = fals
     let fetchCount = 0;
     let poolFetchCount = 0;
     let resetFetchCount = 0;
+    let eggAchievementCount = 0;
     let rouletteFrameName = null;
     const rouletteFrameNames = [];
     let finishAnimation;
@@ -73,6 +74,11 @@ function createEggHarness(balance, response, poolResponse, deferAnimation = fals
     const context = {
         Event: function (type) {
             this.type = type;
+        },
+        PokemoAchievements: {
+            recordEggHatch() {
+                eggAchievementCount += 1;
+            }
         },
         PokemoPoints: points,
         addEventListener() {},
@@ -154,6 +160,9 @@ function createEggHarness(balance, response, poolResponse, deferAnimation = fals
         get resetFetchCount() {
             return resetFetchCount;
         },
+        get eggAchievementCount() {
+            return eggAchievementCount;
+        },
         storage,
         dispatchedEvents,
         rouletteFrameNames,
@@ -220,6 +229,7 @@ test('Opening an egg displays its price and deducts 5000 points', async () => {
     await harness.context.openEgg();
 
     assert.equal(harness.points.getBalance(), 1000);
+    assert.equal(harness.eggAchievementCount, 1);
     assert.equal(harness.fetchCount, 1);
     assert.equal(harness.poolFetchCount, 1);
     assert.deepEqual(harness.timerDelays, [67, 83, 117, 150, 183, 217, 267]);
@@ -336,6 +346,7 @@ test('Failed egg opening refunds the points', async () => {
 
     assert.equal(harness.points.getBalance(), 6000);
     assert.equal(harness.fetchCount, 1);
+    assert.equal(harness.eggAchievementCount, 0);
 });
 
 test('Resetting the egg collection deletes the server and local collections', async () => {

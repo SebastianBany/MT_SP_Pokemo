@@ -1,4 +1,8 @@
 (function (global) {
+    if (!global.PokemoAchievements) {
+        throw new Error('Pokemo eggs require the shared achievement service.');
+    }
+
     const collectionKey = 'pokemoEggCollection';
     const eggCost = 5000;
     const prefersReducedMotion = global.matchMedia
@@ -289,6 +293,12 @@
         let resultMessage = hatch.duplicate
             ? `Duplikat! Du erhältst ${hatch.pointsBonus} Pokemo-Punkte.`
             : `${hatch.pokemon.form} wurde deiner Sammlung hinzugefügt.`;
+        try {
+            global.PokemoAchievements.recordEggHatch();
+        } catch (error) {
+            console.error('Das Abzeichen „Frisch geschlüpft“ konnte nicht gespeichert werden.', error);
+            resultMessage += ' Das Abzeichen konnte nicht gespeichert werden.';
+        }
         try {
             saveLocalCopy(hatch);
         } catch (error) {

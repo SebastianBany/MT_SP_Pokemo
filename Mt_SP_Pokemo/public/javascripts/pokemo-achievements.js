@@ -220,6 +220,13 @@
         announce(notifications);
     }
 
+    function recordEggHatch() {
+        const data = readData();
+        const notifications = [];
+        unlockInData(data, 'pokemo-veteran', notifications);
+        saveUnlocks(data, notifications);
+    }
+
     if (grid) {
         grid.addEventListener('click', (event) => {
             const card = event.target.closest('[data-achievement-id]');
@@ -252,7 +259,8 @@
 
     global.PokemoAchievements = Object.freeze({
         recordPokecrossProgress,
-        recordGlutoxVictory
+        recordGlutoxVictory,
+        recordEggHatch
     });
     global.addEventListener('pokemo-stats-change', checkRoundAchievements);
     global.addEventListener('storage', (event) => {
