@@ -1,384 +1,199 @@
-.page-home {
-  --home-field-radius: 12px;
+.page-home, .game-list, .statistics-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-  padding: 1rem 0 3rem;
-  color: #222;
 }
 
-.home-main-column,
-.home-side-column {
-  grid-row: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  min-width: 0;
+.page-home { gap: 1.5rem; padding: 1rem 0 3rem; color: #222; }
+.home-main-column, .home-side-column {
+  display: flex; flex-direction: column;
+  gap: 1.5rem; min-width: 0;
 }
-
-.home-main-column { grid-column: 1; }
-.home-side-column { grid-column: 2; }
 
 .home-intro {
   grid-column: 1 / -1;
-  padding: 1.5rem 0 2rem;
-  border-bottom: 1px solid #ddd;
+  padding: 1.5rem 0 2rem; border-bottom: 1px solid #ddd;
 }
 
 .home-label {
-  margin: 0 0 0.5rem;
-  color: #c62828;
-  font-size: 0.8rem;
-  font-weight: bold;
-  letter-spacing: 0.08em;
+  margin: 0 0 0.5rem; color: #c62828;
+  font-size: 0.8rem; font-weight: bold; letter-spacing: 0.08em;
 }
 
 .home-intro h1 { margin: 0; font-size: 2.4rem; }
+.home-intro p:last-child { margin: 0.75rem 0 0; color: #555; font-size: 1.05rem; }
 
-.home-intro > p:last-child {
-  margin: 0.75rem 0 0;
-  color: #555;
-  font-size: 1.05rem;
+/* Statistiken und Abzeichen */
+.home-main-column > section, .statistics-card, .achievement-card {
+  border: 1px solid #e1e1e1; border-radius: 12px; background: #fff;
 }
 
-/* Sammlung */
-.legendary-enclosure {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  padding: 1rem;
-  border: 4px solid #76502b;
-  border-radius: var(--home-field-radius);
-  background: #f5e1b5;
-  box-shadow: 0 8px 20px rgba(48, 37, 22, 0.18);
+.home-main-column > section { padding: 1.25rem; }
+.home-main-column header, .statistics-card-heading {
+  display: flex; align-items: center; justify-content: space-between;
 }
 
-.legendary-enclosure-count {
-  margin: 0 0 0.75rem;
-  padding: 0.45rem 0.6rem;
-  border-radius: var(--home-field-radius);
-  background: #fff8e9;
-  color: #5c4428;
-  font-size: 1rem;
-  font-weight: 700;
-  text-align: center;
-}
+.home-main-column header { gap: 1rem; margin-bottom: 1rem; }
+.home-main-column h2 { margin: 0; font-size: 1.4rem; }
+.home-main-column header p { margin: 0.35rem 0 0; color: #666; }
+.home-main-column header span { flex: none; font-weight: bold; }
 
-.legendary-enclosure-field {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 7rem);
-  grid-auto-rows: 5rem;
-  align-content: start;
-  justify-content: start;
-  gap: 0.55rem;
-  min-height: 18rem;
-  padding: 1rem;
-  border: 7px ridge #76502b;
-  border-radius: var(--home-field-radius);
-  background-color: #79c953;
-  background-image:
-    radial-gradient(ellipse at 18% 22%, rgba(196, 239, 124, 0.75) 0 8%, transparent 9%),
-    radial-gradient(ellipse at 76% 34%, rgba(47, 150, 65, 0.28) 0 11%, transparent 12%),
-    radial-gradient(ellipse at 42% 78%, rgba(183, 226, 99, 0.55) 0 9%, transparent 10%),
-    linear-gradient(145deg, rgba(255, 255, 255, 0.1), transparent 55%);
-}
-
-.legendary-enclosure-field::before {
-  position: absolute;
-  z-index: 2;
-  inset: 0.35rem;
-  border: 3px dashed rgba(104, 67, 31, 0.45);
-  border-radius: 5px;
-  content: "";
-  pointer-events: none;
-}
-
-.legendary-display-card {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  --rarity-outline-color: transparent;
-}
-
-.legendary-display-card.rarity-common { --rarity-outline-color: #9e9e9e; }
-.legendary-display-card.rarity-uncommon { --rarity-outline-color: #4caf50; }
-.legendary-display-card.rarity-rare { --rarity-outline-color: #2196f3; }
-.legendary-display-card.rarity-epic { --rarity-outline-color: #9c27b0; }
-.legendary-display-card.rarity-legendary { --rarity-outline-color: #d5a500; }
-
-.legendary-display-card img {
-  width: 100%;
-  height: 5rem;
-  object-fit: contain;
-  filter:
-    drop-shadow(1px 0 0 var(--rarity-outline-color))
-    drop-shadow(-1px 0 0 var(--rarity-outline-color))
-    drop-shadow(0 1px 0 var(--rarity-outline-color))
-    drop-shadow(0 -1px 0 var(--rarity-outline-color))
-    drop-shadow(0 0 2px var(--rarity-outline-color))
-    drop-shadow(0 3px 2px rgba(28, 53, 26, 0.2));
-}
-
-.legendary-display-count {
-  position: absolute;
-  top: 0.2rem;
-  right: 0.2rem;
-  padding: 0.15rem 0.35rem;
-  border-radius: 999px;
-  background: #f6c94b;
-  color: #493509;
-  font-size: 0.72rem;
-  font-weight: 800;
-}
-
-/* Spieleübersicht */
-.game-list {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.game-card {
-  display: block;
-  padding: 1.5rem;
-  border: 1px solid #ddd;
-  border-radius: var(--home-field-radius);
-  background: #fff;
-  color: inherit;
-  text-decoration: none;
-}
-
-.game-card:hover { border-color: #c62828; }
-.game-card h2 { margin: 0 0 0.5rem; font-size: 1.5rem; }
-
-.game-card p {
-  margin: 0 0 1.25rem;
-  color: #555;
-  line-height: 1.5;
-}
-
-.game-card span { color: #b71c1c; font-weight: bold; }
-
-/* Gemeinsame Regeln für Statistiken und Abzeichen */
-.statistics-section,
-.achievements-section,
-.statistics-card,
-.achievement-card {
-  border: 1px solid #e1e1e1;
-  border-radius: var(--home-field-radius);
-  background: #fff;
-}
-
-.statistics-section,
-.achievements-section {
-  padding: 1.25rem;
-}
-
-.statistics-heading,
-.achievements-heading,
-.statistics-card-heading,
-.achievement-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.statistics-heading,
-.achievements-heading {
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.statistics-heading h2,
-.achievements-heading h2 {
-  margin: 0;
-  font-size: 1.4rem;
-}
-
-.statistics-heading p,
-.achievements-heading p {
-  margin: 0.35rem 0 0;
-  color: #666;
-}
-
-.statistics-grid,
-.achievement-grid {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.statistics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.achievement-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-.statistics-card,
-.achievement-card {
-  min-width: 0;
-  padding: 1rem;
-  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+.statistics-grid, .achievement-grid { gap: 0.75rem; }
+.achievement-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.statistics-card, .achievement-card {
+  min-width: 0; padding: 1rem;
+  transition: border-color 180ms, box-shadow 180ms, transform 180ms;
 }
 
 /* Statistiken */
 .statistics-badge {
-  flex: 0 0 auto;
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  background: #f3f3f3;
-  color: #333;
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0.3rem 0.65rem; border-radius: 999px;
+  background: #f3f3f3; color: #333; font-size: 0.8rem;
 }
 
 .statistics-card:hover {
-  border-color: #ef9a9a;
-  box-shadow: 0 6px 16px rgba(34, 34, 34, 0.07);
+  border-color: #ef9a9a; box-shadow: 0 6px 16px rgba(34, 34, 34, 0.07);
   transform: translateY(-2px);
 }
 
 .statistics-card-heading { gap: 0.75rem; }
-
-.statistics-card-heading h3 {
-  margin: 0;
-  color: #555;
-  font-size: 0.9rem;
-  font-weight: 500;
-}
-
-.statistics-card-heading svg {
-  flex: 0 0 1.25rem;
-  width: 1.25rem;
-  height: 1.25rem;
-  fill: none;
-  stroke: #e53935;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
+.statistics-card h3 { margin: 0; color: #555; font-size: 0.9rem; font-weight: 500; }
+.statistics-card svg {
+  flex: 0 0 1.25rem; width: 1.25rem; height: 1.25rem;
+  fill: none; stroke: #e53935; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
 }
 
 .statistics-value {
-  margin: 0.7rem 0 0.25rem;
-  color: #171717;
-  font-size: 1.65rem;
-  font-weight: 700;
-  line-height: 1.2;
+  margin: 0.7rem 0 0.25rem; color: #171717;
+  font-size: 1.65rem; font-weight: bold; line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-.statistics-caption {
-  margin: 0;
-  color: #666;
-  font-size: 0.9rem;
-}
+.statistics-caption { margin: 0; color: #666; font-size: 0.9rem; }
 
 /* Abzeichen */
 .achievements-section { flex: 1; }
-
-.achievements-count {
-  flex: 0 0 auto;
-  color: #b71c1c;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
+.achievements-count { color: #b71c1c; font-size: 0.9rem; }
 .achievement-card {
-  display: flex;
-  min-height: 9rem;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.65rem;
-  color: #222;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
+  display: flex; flex-direction: column; align-items: flex-start;
+  min-height: 9rem; gap: 0.65rem;
+  font: inherit; color: inherit;
+  text-align: left; cursor: pointer;
 }
 
-.achievement-card:hover,
-.achievement-card:focus-visible {
-  border-color: #c62828;
-  box-shadow: 0 6px 16px rgba(34, 34, 34, 0.08);
+.achievement-card:hover, .achievement-card:focus-visible {
+  border-color: #c62828; box-shadow: 0 6px 16px rgba(34, 34, 34, 0.08);
   transform: translateY(-2px);
 }
 
 .achievement-card.is-unlocked { border-color: #e7c56e; background: #fffdf6; }
 .achievement-card.is-locked { background: #f7f7f7; color: #777; }
-
 .achievement-icon-wrap {
-  position: relative;
-  display: inline-grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  place-items: center;
-  border-radius: 50%;
-  background: #fff1d2;
-  font-size: 1.4rem;
+  position: relative; display: inline-grid; place-items: center;
+  width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  background: #fff1d2; font-size: 1.4rem;
 }
 
 .is-locked .achievement-icon-wrap { background: #e9e9e9; filter: grayscale(1); }
-
-.achievement-lock {
-  position: absolute;
-  right: -0.4rem;
-  bottom: -0.35rem;
-  font-size: 0.9rem;
-}
-
-.achievement-card-title { font-weight: 700; }
-
-.achievement-card-description {
-  color: #666;
-  font-size: 0.88rem;
-  line-height: 1.4;
-}
-
-.is-locked .achievement-card-description { color: #777; }
+.achievement-lock { position: absolute; right: -0.4rem; bottom: -0.35rem; font-size: 0.9rem; }
+.achievement-card-title { font-weight: bold; }
+.achievement-card-description { color: #666; font-size: 0.88rem; line-height: 1.4; }
+.is-locked .achievement-card-description { color: inherit; }
 
 .achievement-dialog {
-  width: min(28rem, calc(100vw - 2rem));
-  box-sizing: border-box;
-  padding: 1.5rem;
-  border: 1px solid #ddd;
-  border-radius: 16px;
-  background: #fff;
-  color: #222;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  box-sizing: border-box; width: min(28rem, 100vw - 2rem);
+  padding: 1.5rem; border: 1px solid #ddd; border-radius: 16px;
+  background: #fff; color: #222; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
 }
 
 .achievement-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .achievement-dialog-icon { font-size: 2rem; }
-
-.achievement-dialog-close {
-  border: 0;
-  background: transparent;
-  color: #333;
-  cursor: pointer;
-  font-size: 1.75rem;
-  line-height: 1;
-}
-
+.achievement-dialog-close { color: #333; font-size: 1.75rem; line-height: 1; }
 .achievement-dialog h3 { margin: 0.75rem 0; }
 .achievement-details-date { margin-bottom: 0; color: #666; }
 
+/* Sammlung */
+.legendary-enclosure {
+  box-sizing: border-box; width: 100%; min-width: 0;
+  padding: 1rem; border: 4px solid #76502b; border-radius: 12px;
+  background: #f5e1b5; box-shadow: 0 8px 20px rgba(48, 37, 22, 0.18);
+}
+
+.legendary-enclosure-count {
+  margin: 0 0 0.75rem; padding: 0.45rem 0.6rem; border-radius: inherit;
+  background: #fff8e9; color: #5c4428;
+  font-size: 1rem; font-weight: bold; text-align: center;
+}
+
+.legendary-enclosure-field {
+  position: relative; display: grid; place-content: start;
+  grid-template-columns: repeat(auto-fill, 7rem);
+  grid-auto-rows: 5rem; gap: 0.55rem; min-height: 18rem;
+  padding: 1rem; border: 7px ridge #76502b; border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 18% 22%, rgba(196, 239, 124, 0.75) 0 8%, transparent 9%),
+    radial-gradient(ellipse at 76% 34%, rgba(47, 150, 65, 0.28) 0 11%, transparent 12%),
+    radial-gradient(ellipse at 42% 78%, rgba(183, 226, 99, 0.55) 0 9%, transparent 10%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.1), transparent 55%) #79c953;
+}
+
+.legendary-enclosure-field::before {
+  content: ""; pointer-events: none;
+  position: absolute; inset: 0.35rem; z-index: 2;
+  border: 3px dashed rgba(104, 67, 31, 0.45); border-radius: 5px;
+}
+
+.legendary-display-card {
+  --outline: transparent;
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-width: 0; margin: 0;
+}
+
+.rarity-common { --outline: #9e9e9e; }
+.rarity-uncommon { --outline: #4caf50; }
+.rarity-rare { --outline: #2196f3; }
+.rarity-epic { --outline: #9c27b0; }
+.rarity-legendary { --outline: #d5a500; }
+
+.legendary-display-card img {
+  width: 100%; height: 5rem; object-fit: contain;
+  filter:
+    drop-shadow(1px 0 0 var(--outline)) drop-shadow(-1px 0 0 var(--outline))
+    drop-shadow(0 1px 0 var(--outline)) drop-shadow(0 -1px 0 var(--outline))
+    drop-shadow(0 0 2px var(--outline)) drop-shadow(0 3px 2px rgba(28, 53, 26, 0.2));
+}
+
+.legendary-display-count {
+  position: absolute; top: 0.2rem; right: 0.2rem;
+  padding: 0.15rem 0.35rem; border-radius: 999px;
+  background: #f6c94b; color: #493509;
+  font-size: 0.72rem; font-weight: 800;
+}
+
+/* Spieleübersicht */
+.game-list { flex: 1; gap: 1rem; }
+.game-card {
+  padding: 1.5rem; border: 1px solid #ddd; border-radius: 12px;
+  background: #fff; color: inherit; text-decoration: none;
+}
+
+.game-card:hover { border-color: #c62828; }
+.game-card h2 { margin: 0 0 0.5rem; font-size: 1.5rem; }
+.game-card p { margin: 0 0 1.25rem; color: #555; line-height: 1.5; }
+.game-card span { color: #b71c1c; font-weight: bold; }
+
+/* Kleine Bildschirme */
 @media (max-width: 900px) {
   .page-home { grid-template-columns: minmax(0, 1fr); }
-
-  .home-main-column,
-  .home-side-column {
-    grid-column: 1;
-    grid-row: auto;
-  }
 }
 
 @media (max-width: 600px) {
   .page-home { padding-top: 0; }
   .home-intro h1 { font-size: 2rem; }
   .game-list, .statistics-grid { grid-template-columns: 1fr; }
-  .statistics-section, .achievements-section { padding: 1rem; }
+  .home-main-column > section { padding: 1rem; }
   .achievement-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

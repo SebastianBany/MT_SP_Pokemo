@@ -1,119 +1,54 @@
 body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
+  display: flex; flex-direction: column; min-height: 100vh;
   padding: 50px;
   font: 14px "Lucida Grande", Helvetica, Arial, sans-serif;
 }
 
 main { flex: 1; }
-a { color: #00B7FF; }
+a { color: #00b7ff; }
+.navbar, footer, .egg-open-button { background: red; color: #fff; }
+.navbar a, footer a { color: inherit; text-decoration: none; }
+.navbar button, .achievement-dialog-close, .egg-odds summary { cursor: pointer; }
+.navbar h2 { margin: 0; font-size: 1.35rem; }
 
-.navbar,
-footer {
-  background: red;
-  color: #fff;
+/* Navigation und Dialoge */
+.navbar, .container-fluid { display: flex; align-items: stretch; }
+.navbar { margin: -50px -50px 2rem; padding: 0.75rem 1.25rem; }
+.container-fluid { width: 100%; gap: 1rem; }
+
+.brand-group, .profile-card {
+  display: flex; align-items: center; align-self: center; gap: 0.75rem;
 }
-
-.navbar a,
-.footer-link,
-.footer-home {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* Navigation */
-.navbar {
-  display: flex;
-  align-items: stretch;
-  margin: -50px -50px 2rem;
-  padding: 0.75rem 1.25rem;
-}
-
-.container-fluid {
-  display: flex;
-  align-items: stretch;
-  gap: 1rem;
-  width: 100%;
-}
-
-.brand-group,
-.profile-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  align-self: center;
-}
-
-.brand-group { flex: 0 0 auto; }
+.brand-group { flex: none; }
 .navbar-brand { font-size: 2rem; font-weight: bold; }
 
-.navbar-toggler,
-.menu-close,
-.pokemon-picker-close {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
+.navbar-toggler, .menu-close, .pokemon-picker-close, .egg-box-close, .achievement-dialog-close {
+  border: 0; background: transparent;
 }
-
-.navbar-toggler,
-.profile-picture,
-.egg-button {
-  display: grid;
-  place-items: center;
+.navbar-toggler, .menu-close, .pokemon-picker-close { color: inherit; font: inherit; }
+.navbar-toggler, .profile-picture, .egg-button, .egg-animation {
+  display: grid; place-items: center;
 }
+.navbar-toggler { width: 2.75rem; height: 2.75rem; padding: 0; }
+.navbar-toggler-image { display: block; width: 2.5rem; height: 2.5rem; }
 
-.navbar-toggler {
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
+.drawer-header, .pokemon-picker-header, .egg-box-header, .achievement-dialog-header {
+  display: flex; align-items: center; justify-content: space-between;
 }
-
-.navbar-toggler-image {
-  display: block;
-  width: 2.5rem;
-  height: 2.5rem;
-}
-
 .drawer {
-  position: static;
-  order: 1;
-  align-self: stretch;
-  width: max-content;
-  max-width: calc(100vw - 11rem);
-  height: auto;
-  max-height: none;
-  margin: -0.75rem 0;
-  padding: 0.75rem;
-  border: 0;
-  border-radius: 8px;
-  background: #f4f6f1;
-  color: #000;
+  position: static; order: 1; align-self: stretch;
+  width: max-content; max-width: calc(100vw - 11rem);
+  height: auto; max-height: none;
+  margin: -0.75rem 0; padding: 0.75rem;
+  border: 0; border-radius: 8px;
+  background: #f4f6f1; color: #000;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
-
 .drawer[open] { display: block; animation: drawer-in 180ms ease-out; }
-
-.drawer-header,
-.pokemon-picker-header,
-.egg-box-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .drawer-header { margin-bottom: 0.5rem; }
-.drawer-title { margin: 0; font-size: 1.25rem; }
+.drawer h2 { font-size: 1.25rem; }
 .menu-close { color: #183a37; font-size: 1.75rem; }
-
-.navbar-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
+.navbar-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .nav-link { padding: 0.75rem 1rem; border-radius: 4px; }
 .nav-link:hover { background: #d9d9d9; color: #183a37; }
 
@@ -123,142 +58,74 @@ footer {
 }
 
 /* Profil und Erfahrungspunkte */
-.profile-card {
-  order: 3;
-  box-sizing: border-box;
-  width: min(28rem, 65vw);
-  padding: 0.5rem 0.75rem;
+.profile-card, .pokemon-picker, .egg-box, .achievement-toast {
+  box-sizing: border-box; border-radius: 12px; background: #fff;
+}
+.profile-card, .pokemon-picker, .egg-box, .egg-button, .egg-open-button {
   border: 2px solid #111;
-  border-radius: 12px;
-  background: #fff;
-  color: #222;
 }
-
+.profile-card {
+  order: 3; width: min(28rem, 65vw);
+  padding: 0.5rem 0.75rem; color: #222;
+}
 .profile-picture {
-  flex: 0 0 3rem;
-  width: 3rem;
-  height: 3rem;
-  overflow: visible;
-  border: 1px solid #111;
-  border-radius: 8px;
-  background: #eee;
-  color: #111;
-  cursor: pointer;
-  font-size: 2rem;
+  flex: 0 0 3rem; width: 3rem; height: 3rem;
+  overflow: visible; border: 1px solid; border-radius: 8px;
+  background: #eee; color: #111; font-size: 2rem;
 }
-
 .profile-picture:hover { background: #ddd; transform: scale(1.06); }
 .profile-menu-dots { line-height: 1; }
-.pokemon-profile-button.has-pokemon .profile-menu-dots { display: none; }
-
-.profile-pokemon-image,
-.starter-pokemon-option img {
+.has-pokemon .profile-menu-dots { display: none; }
+.profile-pokemon-image, .starter-pokemon-option img {
   object-fit: contain;
-  transition: transform 180ms ease, filter 180ms ease;
+  transition: transform 180ms, filter 180ms;
 }
-
 .profile-pokemon-image {
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  transform: scale(1.3);
+  width: 100%; height: 100%;
+  image-rendering: pixelated; transform: scale(1.3);
 }
-
-.profile-picture.has-pokemon:hover .profile-pokemon-image { filter: saturate(1.15); }
+.has-pokemon:hover .profile-pokemon-image { filter: saturate(1.15); }
 
 .profile-info {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  min-width: 0;
-  width: 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; gap: 0.25rem 0.75rem;
+  width: 100%; min-width: 0;
 }
-
 .profile-info p { margin: 0; }
-
 .profile-info input {
-  grid-column: 1 / -1;
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #222;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: bold;
+  grid-column: 1 / -1; box-sizing: border-box; width: 100%;
+  margin: 0; padding: 0; border: 0;
+  background: transparent; color: inherit;
+  font: inherit; font-size: 1rem; font-weight: bold;
 }
-
 .xp-bar {
-  width: 100%;
-  height: 10px;
-  background-color: lightgray;
-  border: 1px solid black;
-  border-radius: 5px;
-  overflow: hidden;
+  width: 100%; height: 10px; overflow: hidden;
+  border: 1px solid black; border-radius: 5px; background-color: lightgray;
 }
+.xp-label { grid-area: 3 / 2; }
+.xp-progress { width: 0%; height: 100%; background-color: red; }
 
-.profile-info .xp-label { grid-column: 2; grid-row: 3; }
-
-.xp-progress {
-  width: 0%;
-  height: 100%;
-  background-color: red;
+/* Starterauswahl und Ei */
+.pokemon-picker, .egg-box {
+  max-height: calc(100vh - 2rem); padding: 1.25rem;
+  color: #111; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
-
-/* Gemeinsame Regeln für Starterauswahl und Ei */
-.pokemon-picker,
-.egg-box {
-  box-sizing: border-box;
-  max-height: calc(100vh - 2rem);
-  padding: 1.25rem;
-  border: 2px solid #111;
-  border-radius: 12px;
-  background: #fff;
-  color: #111;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-}
-
-.pokemon-picker::backdrop,
-.egg-box::backdrop {
-  background: rgba(0, 0, 0, 0.55);
-}
-
-.pokemon-picker-header h2,
-.egg-box-header h2 {
-  margin: 0;
-  font-size: 1.35rem;
-}
-
-/* Starterauswahl */
-.pokemon-picker { width: min(500px, calc(100vw - 2rem)); }
+.pokemon-picker::backdrop, .egg-box::backdrop { background: rgba(0, 0, 0, 0.55); }
+.pokemon-picker { width: min(500px, 100vw - 2rem); }
 .pokemon-picker-header { gap: 1rem; margin-bottom: 1rem; }
 
-.starter-pokemon-list,
-.starter-pokemon-option {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.starter-pokemon-list, .starter-pokemon-option, .egg-result-area {
+  display: flex; align-items: center; justify-content: center;
 }
-
 .starter-pokemon-list { gap: 1rem; min-height: 150px; }
-
-.starter-pokemon-option {
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.5rem;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: #fff;
-  color: #111;
-  cursor: pointer;
-  font: inherit;
+.starter-pokemon-option, .egg-result-area {
+  flex-direction: column; border: 2px solid transparent;
 }
-
+.starter-pokemon-option {
+  flex: 1 1 0; gap: 0.5rem; min-width: 0;
+  padding: 0.5rem; border-radius: 8px;
+  background: #fff; color: inherit; font: inherit;
+}
 .starter-pokemon-option.is-selected { border-color: #2563eb; background: #eff6ff; }
 .starter-pokemon-option img { width: 100px; height: 100px; }
 .starter-pokemon-option:hover img { transform: scale(1.25); filter: saturate(1.15); }
@@ -266,185 +133,77 @@ footer {
 
 /* Ei und Seltenheiten */
 .egg-button {
-  order: 2;
-  flex: 0 0 3.25rem;
-  width: 3.25rem;
-  height: 3.25rem;
-  align-self: center;
-  margin-left: auto;
-  margin-right: 0.75rem;
-  border: 2px solid #111;
-  border-radius: 50%;
-  overflow: hidden;
-  background: #fff;
-  cursor: pointer;
+  order: 2; align-self: center; margin: 0 0.75rem 0 auto;
+  flex: 0 0 3.25rem; width: 3.25rem; height: 3.25rem;
+  border-radius: 50%; overflow: hidden; background: #fff;
 }
-
 .egg-button:hover { transform: scale(1.08); }
-
-.egg-icon {
-  display: block;
-  width: 2rem;
-  height: 2.4rem;
-  object-fit: contain;
-}
-
-.egg-box {
-  width: min(440px, calc(100vw - 2rem));
-  overflow-y: auto;
-  text-align: center;
-}
-
-.egg-box-header { margin-bottom: 0.75rem; }
-
-.egg-box-close {
-  border: 0;
-  background: transparent;
-  color: #111;
-  cursor: pointer;
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.egg-odds { margin-bottom: 0.75rem; text-align: left; }
-
+.egg-icon { display: block; width: 2rem; height: 2.4rem; object-fit: contain; }
+.egg-box { width: min(440px, 100vw - 2rem); overflow-y: auto; text-align: center; }
+.egg-box [hidden] { display: none; }
+.egg-box-header, .egg-odds { margin-bottom: 0.75rem; }
+.egg-box-close { color: inherit; font-size: 2rem; line-height: 1; }
+.egg-odds { text-align: left; }
 .egg-odds summary {
-  padding: 0.6rem;
-  border-radius: 6px;
-  background: #f3f3f3;
-  cursor: pointer;
-  font-weight: bold;
-  text-align: center;
+  padding: 0.6rem; border-radius: 6px; background: #f3f3f3;
+  font-weight: bold; text-align: center;
 }
-
 .egg-odds[open] summary { margin-bottom: 0.5rem; }
-
 .egg-rarities {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.35rem;
-  padding: 0.65rem;
-  border-radius: 8px;
-  background: #f3f3f3;
-  font-size: 0.85rem;
-  margin-top: 0.5rem;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.35rem;
+  margin-top: 0.5rem; padding: 0.65rem; border-radius: 8px;
+  background: #f3f3f3; font-size: 0.85rem;
 }
-
 .egg-rarities span {
-  padding: 0.25rem 0.4rem;
-  border-left: 4px solid var(--rarity-color, #808080);
-  border-radius: 3px;
-  background: #fff;
+  padding: 0.25rem 0.4rem; background: #fff;
+  border-left: 4px solid var(--rarity-color, #808080); border-radius: 3px;
 }
-
-.egg-source {
-  margin: 0.5rem 0 0;
-  color: #555;
-  font-size: 0.75rem;
-}
-
+.egg-source { margin: 0.5rem 0 0; color: #555; font-size: 0.75rem; }
 .egg-open-button {
-  padding: 0.75rem 1.25rem;
-  border: 2px solid #111;
-  border-radius: 8px;
-  background: red;
-  color: #fff;
-  cursor: pointer;
-  font: inherit;
-  font-weight: bold;
+  padding: 0.75rem 1.25rem; border-radius: 8px;
+  font: inherit; font-weight: bold;
 }
-
 .egg-open-button:disabled { cursor: default; opacity: 0.6; }
 
-.egg-result-area {
-  display: flex;
-  min-height: 250px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  border: 2px solid transparent;
-  border-radius: 10px;
-}
-
-.egg-icon.large,
-.egg-animation {
-  width: 7.5rem;
-  height: 9rem;
-}
-
-.egg-animation {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.egg-animation[hidden],
-.egg-animation [hidden],
-.egg-open-button[hidden] {
-  display: none;
-}
-
-.egg-animation .egg-pokemon-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.egg-animation.is-spinning {
-  animation: egg-roulette-pulse 420ms ease-in-out infinite alternate;
-}
-
+/* Ausbrüten und Ergebnis */
+.egg-result-area { min-height: 250px; padding: 1rem; border-radius: 10px; }
+.egg-icon.large, .egg-animation { width: 7.5rem; height: 9rem; }
+.egg-animation { position: relative; }
+.egg-pokemon-image { width: 100%; height: 100%; object-fit: contain; }
+.egg-animation.is-spinning { animation: egg-roulette-pulse 420ms ease-in-out infinite alternate; }
 .egg-roulette-name {
-  position: absolute;
-  right: 0;
-  bottom: 0.1rem;
-  left: 0;
-  padding: 0.15rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.86);
-  color: #222;
-  font-size: 0.75rem;
-  font-weight: bold;
-  text-align: center;
-  text-transform: capitalize;
+  position: absolute; inset: auto 0 0.1rem;
+  padding: 0.15rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86); color: #222;
+  font-size: 0.75rem; font-weight: bold; text-transform: capitalize;
 }
-
 .egg-pokemon-name { margin: 0.25rem 0; text-transform: capitalize; }
 .egg-variant { margin: 0.25rem 0; font-weight: bold; }
 .egg-message { min-height: 2.5rem; margin: 0.5rem 0; }
+
 .egg-result-common { border-color: #808080; }
 .egg-result-uncommon { border-color: #4caf50; }
 .egg-result-rare { border-color: #2196f3; }
 .egg-result-epic { border-color: #9c27b0; }
-
 .egg-result-legendary {
   border-color: #d5a500;
   animation: egg-rare-glow 1.5s ease-in-out infinite alternate;
 }
 
-.egg-pokemon-image.variant-shiny { filter: drop-shadow(0 0 12px #fff080); }
-
-.egg-pokemon-image.variant-golden {
-  filter: sepia(1) saturate(3) hue-rotate(350deg) brightness(1.05)
-    drop-shadow(0 0 12px #f4c542);
+.variant-shiny { filter: drop-shadow(0 0 12px #fff080); }
+.variant-golden {
+  filter: sepia(1) saturate(3) hue-rotate(350deg) brightness(1.05) drop-shadow(0 0 12px #f4c542);
 }
-
-.egg-pokemon-image.variant-diamond {
-  filter: saturate(0.65) hue-rotate(150deg) brightness(1.15)
-    drop-shadow(0 0 14px #72eaff);
+.variant-diamond {
+  filter: saturate(0.65) hue-rotate(150deg) brightness(1.15) drop-shadow(0 0 14px #72eaff);
 }
-
-.egg-pokemon-image.variant-rainbow { animation: egg-rainbow 3s linear infinite; }
-
-.egg-pokemon-image.variant-shadow {
-  filter: brightness(0.45) saturate(0.8) hue-rotate(220deg)
-    drop-shadow(0 0 14px #8b35d1);
+.variant-rainbow { animation: egg-rainbow 3s linear infinite; }
+.variant-shadow {
+  filter: brightness(0.45) saturate(0.8) hue-rotate(220deg) drop-shadow(0 0 14px #8b35d1);
 }
-
 .egg-pokemon-image.is-revealing {
-  --egg-reveal-start-scale: 1.22;
-  --egg-reveal-overshoot-scale: 0.96;
+  --start-scale: 1.22;
+  --overshoot-scale: 0.96;
   animation: egg-pokemon-reveal 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -452,18 +211,15 @@ footer {
   from { transform: scale(0.94) rotate(-2deg); }
   to { transform: scale(1.04) rotate(2deg); }
 }
-
 @keyframes egg-pokemon-reveal {
-  0% { opacity: 0.7; transform: scale(var(--egg-reveal-start-scale)); }
-  65% { opacity: 1; transform: scale(var(--egg-reveal-overshoot-scale)); }
+  0% { opacity: 0.7; transform: scale(var(--start-scale)); }
+  65% { opacity: 1; transform: scale(var(--overshoot-scale)); }
   100% { opacity: 1; transform: scale(1); }
 }
-
 @keyframes egg-rare-glow {
   from { box-shadow: 0 0 5px rgba(213, 165, 0, 0.3); }
   to { box-shadow: 0 0 20px rgba(213, 165, 0, 0.8); }
 }
-
 @keyframes egg-rainbow {
   from { filter: hue-rotate(0deg) drop-shadow(0 0 10px #ff5b5b); }
   to { filter: hue-rotate(360deg) drop-shadow(0 0 10px #ff5b5b); }
@@ -471,70 +227,31 @@ footer {
 
 /* Fußzeile */
 footer { margin: 2rem -50px -50px; padding: 1.25rem 3.125rem; }
-
-.footer-content {
-  display: grid;
-  gap: 1.5rem;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.footer-intro {
-  max-width: 42rem;
-  margin: 0 auto;
-  text-align: center;
-}
-
+footer a:hover { text-decoration: underline; }
+.footer-content { display: grid; gap: 1.5rem; max-width: 1200px; margin: 0 auto; }
+.footer-intro { max-width: 42rem; margin: 0 auto; text-align: center; }
 .footer-intro h2 { margin: 0 0 0.5rem; font-size: 1.5rem; }
 .footer-intro p { margin: 0; line-height: 1.6; }
-
 .footer-meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center; gap: 1rem;
+  padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.4);
 }
-
-.footer-meta-left,
-.footer-meta-center {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
+.footer-meta div { display: flex; flex-direction: column; gap: 0.3rem; }
 .footer-meta-left { align-items: flex-start; }
 .footer-meta-center { align-items: center; }
 .footer-copyright { font-weight: 700; }
 .footer-meta-right { justify-self: end; text-align: right; }
 
-.footer-link:hover,
-.footer-home:hover {
-  text-decoration: underline;
-}
-
 /* Hinweis für neue Abzeichen */
 .achievement-toast {
-  position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
-  z-index: 1100;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: min(22rem, calc(100vw - 2.5rem));
-  box-sizing: border-box;
-  padding: 0.9rem 1rem;
-  border: 1px solid #efb4b4;
-  border-radius: 12px;
-  background: #fff;
-  color: #222;
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1100;
+  display: flex; align-items: center; gap: 0.75rem;
+  width: min(22rem, 100vw - 2.5rem); padding: 0.9rem 1rem;
+  border: 1px solid #efb4b4; color: #222;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.18);
-  pointer-events: none;
-  animation: achievement-toast-in 220ms ease-out;
+  pointer-events: none; animation: achievement-toast-in 220ms ease-out;
 }
-
 .achievement-toast[hidden] { display: none; }
 .achievement-toast-icon { font-size: 1.8rem; }
 .achievement-toast-message { display: grid; gap: 0.2rem; }
@@ -545,38 +262,24 @@ footer { margin: 2rem -50px -50px; padding: 1.25rem 3.125rem; }
   to { transform: translateY(0); opacity: 1; }
 }
 
+/* Weniger Bewegung und schmale Bildschirme */
 @media (prefers-reduced-motion: reduce) {
-  .drawer[open],
-  .achievement-toast,
-  .egg-animation.is-spinning,
-  .egg-result-area,
-  .egg-pokemon-image.variant-rainbow {
-    animation: none;
-  }
+  .drawer[open], .achievement-toast, .egg-animation.is-spinning,
+  .egg-result-area, .egg-pokemon-image.variant-rainbow { animation: none; }
 
   .egg-pokemon-image.is-revealing {
-    --egg-reveal-start-scale: 1.08;
-    --egg-reveal-overshoot-scale: 0.98;
+    --start-scale: 1.08;
+    --overshoot-scale: 0.98;
     animation-duration: 250ms;
   }
 }
 
 @media (max-width: 480px) {
   .container-fluid { flex-wrap: wrap; }
-  .profile-card {
-    width: 100%;
-    max-width: 28rem;
-    margin-left: auto;
-  }
-
+  .profile-card { width: 100%; max-width: 28rem; margin-left: auto; }
   footer { padding: 1.25rem; }
   .footer-content { gap: 1.25rem; }
-  .footer-meta {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
-  }
-
+  .footer-meta { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .footer-meta-left { align-items: center; }
   .footer-meta-right { justify-self: center; text-align: center; }
 }
