@@ -8,6 +8,8 @@
     <% if (typeof pageCss !== 'undefined') { %>
     <link rel="stylesheet" href="<%= pageCss %>">
     <% } %>
+    <% const infoPage = title === 'Datenschutz' || title === 'Impressum'; %>
+    <% if (!infoPage) { %>
     <script src="/javascripts/pokemo-points.js" defer></script>
     <script src="/javascripts/pokemo-stats.js" defer></script>
     <script src="/javascripts/pokemo-progression.js" defer></script>
@@ -15,18 +17,33 @@
     <script src="/javascripts/pokemo-profile.js" defer></script>
     <script src="/javascripts/pokemo-egg.js" defer></script>
     <script src="/javascripts/pokeapi.js" defer></script>
+    <% } %>
     <% if (typeof pageJs !== 'undefined') { %>
     <link rel="stylesheet" href="/stylesheets/game-animations.css">
     <script src="/javascripts/game-animations.js" defer></script>
     <% } %>
 </head>
 <body>
+    <% if (infoPage) { %>
+    <nav class="navbar" aria-label="Hauptnavigation">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">Pokemo</a>
+            <div class="navbar-nav">
+                <a class="nav-link" href="/">Startseite</a>
+                <a class="nav-link" href="/pokecross">Pokecross</a>
+                <a class="nav-link" href="/glutox">Glutox</a>
+            </div>
+        </div>
+    </nav>
+    <% } else { %>
     <%- include('../partials/header') %>
+    <% } %>
     <%- body %>
     <% if (typeof pageJs !== 'undefined') { %>
     <script src="<%= pageJs %>" defer></script>
     <% } %>
     <%- include('../partials/footer') %>
+    <% if (!infoPage) { %>
     <div class="achievement-toast" id="achievementToast" role="status" aria-live="polite" hidden>
         <span class="achievement-toast-icon" id="achievementToastIcon" aria-hidden="true"></span>
         <span class="achievement-toast-message">
@@ -34,5 +51,6 @@
             <span id="achievementToastName"></span>
         </span>
     </div>
+    <% } %>
 </body>
 </html>

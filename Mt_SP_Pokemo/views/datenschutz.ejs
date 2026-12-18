@@ -1,150 +1,226 @@
-<main>
-    <h1>Datenschutzerklärung</h1>
-
-    <h2>1. Allgemeines</h2>
+<main class="page-datenschutz" aria-labelledby="datenschutz-titel"
+      style="max-width: 72ch; width: 100%; margin-inline: auto; line-height: 1.6; overflow-wrap: anywhere;">
+    <h1 id="datenschutz-titel">Datenschutzerklärung für Pokemo</h1>
+    <p>Stand vom <time datetime="2026-12-18">18. Dezember 2026</time></p>
     <p>
-        Pokemo ist ein nicht-kommerzielles Schulprojekt der
-        Technischen Fachschule Haslach. Der Schutz
-        personenbezogener Daten ist uns wichtig.
-        In dieser Datenschutzerklärung informieren wir darüber,
-        welche Daten bei der Nutzung unserer Website
-        verarbeitet werden.
+        Pokemo ist ein nicht kommerzielles Schulprojekt der Klasse 3IT an der
+        Technischen Fachschule Haslach. Du kannst ohne Registrierung spielen.
+        Dein Spielstand liegt hauptsächlich in deinem Browser. Wenn du Eier öffnest,
+        speichern wir deine Sammlung zusätzlich auf unserem Server.
+    </p>
+    <p>
+        Auf dieser Seite und im <a href="/impressum">Impressum</a> laden wir keine
+        Spielskripte, Profile oder externen Spielbilder. Wie du Daten entfernst,
+        erfährst du unter <a href="#loeschen">Spielstand und Sammlung löschen</a>.
     </p>
 
-    <h2>2. Verantwortliche</h2>
+    <h2>1. Verantwortliche und Kontakt</h2>
     <p>
-        Sebastian Bany, Maximilian Weiß und Andreas Stadler<br>
-        TFS-Haslach<br>
-        Grubberg 3, 4170 Haslach an der Mühl<br>
-        Klasse: 3IT<br>
-        E-Mail: sebastian.bany@tfs-haslach.at
+        Für die Datenverarbeitung bei Pokemo sind Sebastian Bany, Maximilian Weiß
+        und Andreas Stadler verantwortlich. Du kannst dich mit deinem Anliegen
+        an jedes Mitglied des Projektteams wenden. Du erreichst uns gemeinsam
+        unter folgender Adresse.
+    </p>
+    <address>
+        Projektteam Pokemo, Klasse 3IT<br>
+        c/o Technische Fachschule Haslach<br>
+        Grubberg 3A, 4170 Haslach an der Mühl, Österreich<br>
+        <a href="mailto:sebastian.bany@tfs-haslach.at">sebastian.bany@tfs-haslach.at</a>
+    </address>
+
+    <h2>2. Website und Hosting</h2>
+    <p>
+        Wir betreiben die Website über Microsoft Azure in der Region
+        „Germany West Central“. Um die angeforderte Seite auszuliefern,
+        verarbeitet der Hostingdienst Verbindungsdaten wie deine IP-Adresse,
+        Zeitpunkt und Ziel der Anfrage. Je nach Konfiguration kann Azure ein
+        Cookie verwenden, um Anfragen derselben Serverinstanz zuzuordnen.
+    </p>
+    <p>
+        Bei Seitenaufrufen und Anfragen an die Spielschnittstelle gibt die
+        Anwendung unter anderem die Anfragemethode, den aufgerufenen Pfad,
+        den Antwortstatus und die Antwortzeit in einem technischen Protokoll aus.
+        So können wir Fehler erkennen und den Betrieb absichern. Das ist unser
+        berechtigtes Interesse nach Art. 6 Abs. 1 lit. f DSGVO.
+    </p>
+    <p>
+        Die Anwendung selbst legt für diese Protokolle keine eigene Datenbank an.
+        Ob und wie lange Azure Protokolle aufbewahrt, hängt von den aktivierten
+        Diagnosefunktionen, den Aufbewahrungsfristen und den Speichergrenzen
+        des jeweiligen Protokollspeichers ab. Einzelheiten erläutert Microsoft
+        in der <a href="https://learn.microsoft.com/de-de/azure/app-service/troubleshoot-diagnostic-logs"
+        rel="noreferrer">Dokumentation zu Azure App Service</a>.
     </p>
 
-    <h2>3. Speicherung von Benutzerdaten</h2>
+    <h2>3. Dein Spielstand im Browser</h2>
     <p>
-        Auf unserer Website können Nutzer einen Benutzernamen
-        eingeben. Dieser wird ausschließlich im lokalen
-        Speicher (localStorage) des Browsers gespeichert.
+        Die Startseite und die Spiele nutzen den lokalen Speicher deines Browsers
+        (<code>localStorage</code>). Bereits beim ersten Aufruf einer dieser Seiten
+        werden Anfangswerte für Punkte, Statistiken und Abzeichen angelegt.
+        Weitere Daten kommen hinzu, wenn du dein Profil einrichtest oder spielst.
     </p>
+    <ul>
+        <li><strong>Benutzername</strong> (<code>username</code>) – Dein freiwillig
+            eingegebener Name erscheint in der Begrüßung. Ein Spitzname genügt.
+            Die Anwendung überträgt ihn nicht an unseren Server.</li>
+        <li><strong>Punkte</strong> (<code>pokemoPoints</code>) – Dein aktuelles
+            Guthaben für die Minispiele und zum Öffnen von Eiern.</li>
+        <li><strong>Statistik</strong> (<code>pokemoStatistics</code>) – Gespielte
+            und gewonnene Runden sowie insgesamt verdiente Punkte. Aus der Anzahl
+            der Siege und der gespielten Runden ergibt sich deine Siegquote.</li>
+        <li><strong>Abzeichen</strong> (<code>pokemoAchievements</code>) – Deine
+            Auszeichnungen mit Freischaltdatum und die Zahl der vollständig
+            abgeschlossenen Glutox-Durchläufe.</li>
+        <li><strong>Startfigur</strong> (<code>pokemoStarterPokemonId</code>) –
+            Die Kennnummer deiner gewählten Figur für das Profil und die Spiele.</li>
+        <li><strong>Fortschritt</strong> (<code>pokemoProgression</code>) –
+            Level und Erfahrungspunkte für die Entwicklung deiner Figur.</li>
+        <li><strong>Ei-Sammlung</strong> (<code>pokemoEggCollection</code>) –
+            Eine lokale Übersicht der gesammelten Figuren mit Kennnummer, Name,
+            Seltenheit, Bildadressen und Anzahl.</li>
+    </ul>
     <p>
-        Der Benutzername wird nicht an unsere Server
-        übertragen und nicht in einer Datenbank gespeichert.
-        Er dient dazu, den eingegebenen Namen beim nächsten
-        Besuch wieder anzuzeigen.
-    </p>
-    <p>
-        Der Benutzername bleibt gespeichert, bis er geändert
-        oder der lokale Browserspeicher gelöscht wird.
-        Die Eingabe ist freiwillig.
-    </p>
-    <p>
-        Ergebnisse aus ausgebrüteten Eiern werden zusätzlich
-        serverseitig in einer JSON-Datei gespeichert.
-        Dazu wird ein zufälliges, nicht mit dem Benutzernamen
-        verknüpftes Kennzeichen in einem HttpOnly-Cookie
-        gespeichert. Das Cookie läuft nach einem Jahr ab.
-        Die Zuordnung geht nach Ablauf des Cookies verloren.
-        Der Eintrag bleibt in der Serverdatei, bis diese
-        gelöscht wird.
-    </p>
-
-    <h2>4. Technische Zugriffsdaten</h2>
-    <p>
-        Beim Besuch unserer Website werden technisch
-        notwendige Verbindungsdaten verarbeitet.
-        Dazu gehören beispielsweise die IP-Adresse,
-        die aufgerufene Seite und der Zeitpunkt des Zugriffs.
-    </p>
-    <p>
-        Diese Daten werden benötigt, um die Website
-        bereitzustellen und ihren sicheren Betrieb
-        zu gewährleisten.
-        Rechtsgrundlage ist das berechtigte Interesse
-        gemäß Art. 6 Abs. 1 lit. f DSGVO.
+        Diese Einträge haben kein festes Ablaufdatum. Sie bleiben auf dem Gerät,
+        bis sie im Spiel zurückgesetzt oder im Browser gelöscht werden.
+        Andere Personen mit Zugriff auf dasselbe Browserprofil können deinen Namen
+        und deinen Spielstand sehen. Wenn dein Browser die Speicherung blockiert,
+        können Spielfunktionen ausfallen.
     </p>
 
-    <h2>5. Hosting</h2>
+    <h2>4. Ei-Sammlung und Cookie</h2>
     <p>
-        Unsere Website wird über Microsoft Azure
-        bereitgestellt. Dabei können technische
-        Verbindungsdaten durch den Hostinganbieter
-        verarbeitet werden.
+        Beim Öffnen eines Eis, Abrufen oder Zurücksetzen der Sammlung verwendet
+        der Server das Cookie <code>pokemoEggPlayer</code>. Fehlt eine gültige
+        Kennung, erstellt er eine zufällige Zeichenfolge. Damit ordnet er dir
+        deine Sammlung zu und erkennt doppelte Figuren. Wir verknüpfen die
+        Kennung nicht mit deinem Benutzernamen.
     </p>
     <p>
-        Anbieter ist die Microsoft-Unternehmensgruppe.
-        Weitere Informationen zum Datenschutz
-        finden Sie unter:
-        <a href="https://privacy.microsoft.com/de-de/privacystatement">
-            Microsoft Datenschutzerklärung
-        </a>
-    </p>
-
-    <h2>6. Cookies und Tracking</h2>
-    <p>
-        Unsere Website verwendet nach aktuellem
-        Entwicklungsstand keine eigenen Tracking-
-        oder Werbecookies und keine Analysetools.
+        Dein Browser sendet das Cookie bei Anfragen an Pokemo mit. Der Schutz
+        <code>HttpOnly</code> verhindert, dass Skripte auf der Seite den Wert
+        auslesen. Das Cookie läuft nach 365 Tagen ab, wenn du es nicht vorher
+        löschst. Pokemo setzt keine eigenen Werbe- oder Tracking-Cookies ein und
+        verwendet keine externen Analysedienste zur Auswertung deines Spielverhaltens.
     </p>
     <p>
-        Zur Speicherung des Benutzernamens wird
-        ausschließlich der lokale Browserspeicher
-        (localStorage) verwendet.
+        Unter der Kennung speichert der Server die ausgebrüteten Figuren,
+        deren Variante, Seltenheit und Anzahl sowie den Zeitpunkt, zu dem du
+        die jeweilige Variante zuletzt erhalten hast. Der Eintrag bleibt bis
+        zum erfolgreichen Zurücksetzen der Sammlung oder zur manuellen Löschung
+        auf dem Server. Der Ablauf des Cookies löst keine automatische Löschung aus.
     </p>
     <p>
-        Für die Ei-Sammlung wird zusätzlich ein notwendiges
-        HttpOnly-Cookie verwendet. Es dient nur dazu, die
-        Sammlung demselben Browser zuzuordnen und wird nicht
-        für Werbung oder Tracking eingesetzt.
-    </p>
-
-    <h2>7. Weitergabe von Daten</h2>
-    <p>
-        Wir verkaufen keine personenbezogenen Daten
-        und geben diese nicht zu Werbezwecken weiter.
-        Technische Daten können im Rahmen des Hostings
-        durch Microsoft verarbeitet werden.
-    </p>
-    <p>
-        Spieldaten und Verfügbarkeiten werden serverseitig
-        von <a href="https://pokeapi.co/">PokéAPI</a> und
-        <a href="https://pogoapi.net/">PoGoAPI</a> geladen.
-        Spielbilder werden von den
-        <a href="https://github.com/PokeAPI/sprites">PokéAPI-Sprites</a>
-        über GitHub geladen. Dabei können die Anbieter übliche
-        technische Verbindungsdaten erhalten. Benutzername und
-        Ei-Sammlung werden nicht an diese Anbieter übertragen.
+        Soweit die Daten in den Abschnitten 3 und 4 personenbezogen sind, stützen
+        wir die Verarbeitung auf Art. 6 Abs. 1 lit. f DSGVO. Unser Interesse ist,
+        dass du deinen Spielstand ohne Benutzerkonto fortsetzen kannst und die
+        Anwendung deine Sammlung und Bonuspunkte richtig zuordnet. Für das
+        Speichern und Auslesen auf deinem Gerät gilt zusätzlich § 165 Abs. 3
+        TKG 2021. Dessen Ausnahme von der Einwilligungspflicht gilt nur für
+        Zugriffe, die zur Nachrichtenübertragung oder für eine von dir ausdrücklich
+        gewünschte Funktion unbedingt erforderlich sind.
     </p>
 
-    <h2>8. Rechte der Nutzer</h2>
+    <h2 id="loeschen">5. Spielstand und Sammlung löschen</h2>
     <p>
-        Nutzer haben nach Maßgabe der DSGVO das Recht
-        auf Auskunft, Berichtigung, Löschung,
-        Einschränkung der Verarbeitung,
-        Datenübertragbarkeit und Widerspruch.
+        <strong>Wenn du auch deine Sammlung auf dem Server löschen lassen möchtest,
+        melde dich möglichst vor dem Löschen deiner Cookies bei uns.</strong>
+        Schreibe an <a href="mailto:sebastian.bany@tfs-haslach.at">sebastian.bany@tfs-haslach.at</a>.
+        Bitte schicke uns den Inhalt des Cookies nicht per E-Mail. Ohne die
+        Kennung können wir den Servereintrag deinem Browser nicht mehr zuordnen.
     </p>
     <p>
-        Außerdem besteht das Recht, eine Beschwerde
-        bei der österreichischen Datenschutzbehörde
-        einzureichen.
+        Deinen Namen kannst du im Profil ändern oder das Namensfeld leeren.
+        Um alle lokalen Daten zu entfernen, öffne in den Browsereinstellungen
+        die Website-Daten für Pokemo und lösche dort den lokalen Speicher und die
+        Cookies. Dadurch verlierst du deinen lokalen Spielstand. Der Servereintrag
+        bleibt von diesem Schritt unberührt.
     </p>
     <p>
-        Weitere Informationen:
-        <a href="https://www.dsb.gv.at/">
-            Österreichische Datenschutzbehörde
-        </a>
-    </p>
-
-    <h2>9. Kontakt</h2>
-    <p>
-        Bei Fragen zum Datenschutz können Sie uns
-        unter folgender E-Mail-Adresse kontaktieren:
-        sebastian.bany@tfs-haslach.at
+        Bei einem Game Over setzt das Spiel Punkte, Startfigur und Erfahrung
+        zurück und fordert die Löschung der Ei-Sammlung an. Erst nach Bestätigung
+        durch den Server wird die lokale Kopie der Sammlung entfernt.
+        Benutzername, Rundenstatistik und Abzeichen bleiben erhalten.
     </p>
 
-    <h2>10. Änderungen</h2>
+    <h2>6. Spieldaten und externe Bilder</h2>
     <p>
-        Diese Datenschutzerklärung wird angepasst,
-        wenn sich die Funktionen unserer Website
-        oder die Verarbeitung personenbezogener Daten ändern.
+        Auf der Startseite und in den Spielen ruft dein Browser Daten direkt von
+        der <a href="https://pokeapi.co/about" rel="noreferrer">PokéAPI</a> und
+        Bilder über GitHub (<code>raw.githubusercontent.com</code>) ab.
+        Das kann bereits beim Laden des Profils passieren, bevor du eine
+        Spielrunde startest.
+    </p>
+    <p>
+        Die Dienste erhalten deine IP-Adresse und die angeforderte Daten- oder
+        Bildadresse. Daraus kann hervorgehen, welche Figur angezeigt wird.
+        Abhängig von deinem Browser können auch Angaben zum Browser und zur
+        aufrufenden Website übertragen werden. Pokemo sendet deinen Benutzernamen
+        und das Sammlungs-Cookie nicht an diese Dienste. Unser berechtigtes
+        Interesse nach Art. 6 Abs. 1 lit. f DSGVO ist die Bereitstellung der
+        passenden Figuren und Bilder für dein Profil, die Spiele und die Sammlung.
+    </p>
+    <p>
+        Darüber hinaus ruft unser Server Daten von der PokéAPI, von GitHub und
+        von der <a href="https://pogoapi.net/" rel="noreferrer">PoGoAPI</a>
+        ab, etwa zu verfügbaren Varianten. Bei diesen serverseitigen Anfragen
+        erhalten die Anbieter die IP-Adresse unseres Servers. Die Anwendung
+        leitet deine IP-Adresse dabei nicht weiter.
+    </p>
+
+    <h2>7. Internationale Datenübermittlungen</h2>
+    <p>
+        Bei der Nutzung externer Dienste können Daten auch außerhalb des
+        Europäischen Wirtschaftsraums verarbeitet werden, insbesondere in den USA.
+        Für Übermittlungen an entsprechend zertifizierte US-Unternehmen gilt
+        der Angemessenheitsbeschluss der EU zum EU-US Data Privacy Framework,
+        soweit die jeweilige Verarbeitung davon erfasst ist. Als weitere
+        Garantie kommen die Standardvertragsklauseln der EU-Kommission in Betracht.
+    </p>
+    <p>
+        Informationen zu den von den Anbietern eingesetzten Garantien findest
+        du bei <a href="https://learn.microsoft.com/de-de/compliance/regulatory/gdpr-dpia-azure"
+        rel="noreferrer">Microsoft Azure</a> und in der
+        <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement"
+        rel="noreferrer">Datenschutzerklärung von GitHub</a>. Eine Kopie der für
+        eine konkrete Übermittlung geltenden Garantien kannst du über den
+        Projektkontakt anfordern.
+    </p>
+
+    <h2>8. Kontakt per E-Mail</h2>
+    <p>
+        Wenn du uns schreibst, verarbeiten wir deine E-Mail-Adresse, den Inhalt
+        der Nachricht und die weiteren Angaben, die du uns schickst. Die Nachricht
+        wird über das E-Mail-System der Schule verarbeitet. Unser berechtigtes
+        Interesse ist die Beantwortung deiner Anfrage (Art. 6 Abs. 1 lit. f DSGVO).
+        Für die Bearbeitung gesetzlicher Datenschutzanliegen gilt Art. 6 Abs. 1
+        lit. c in Verbindung mit Art. 12 bis 22 DSGVO.
+    </p>
+    <p>
+        Maßgeblich für die Aufbewahrung sind der Abschluss deiner Anfrage,
+        die Klärung etwaiger Rückfragen und, falls erforderlich, gesetzliche
+        Aufbewahrungs- oder Nachweispflichten.
+    </p>
+
+    <h2>9. Deine Rechte</h2>
+    <p>
+        Du hast das Recht auf Auskunft über deine personenbezogenen Daten.
+        Unter den gesetzlichen Voraussetzungen kannst du Berichtigung,
+        Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit
+        verlangen. Soweit eine Verarbeitung auf deiner Einwilligung beruht,
+        kannst du diese jederzeit für die Zukunft widerrufen. Die Verarbeitung
+        bis zum Widerruf bleibt davon unberührt.
+    </p>
+    <p>
+        <strong>Widerspruchsrecht</strong> – Wenn wir Daten auf Grundlage
+        berechtigter Interessen verarbeiten, kannst du der Verarbeitung
+        aus Gründen, die sich aus deiner besonderen Situation ergeben,
+        jederzeit widersprechen. Schreibe dafür an
+        <a href="mailto:sebastian.bany@tfs-haslach.at">sebastian.bany@tfs-haslach.at</a>.
+    </p>
+    <p>
+        Wenn du glaubst, dass wir deine Daten rechtswidrig verarbeiten,
+        kannst du dich direkt bei der
+        <a href="https://dsb.gv.at/eingabe-an-die-dsb/beschwerde"
+        rel="noreferrer">österreichischen Datenschutzbehörde beschweren</a>.
     </p>
 </main>
