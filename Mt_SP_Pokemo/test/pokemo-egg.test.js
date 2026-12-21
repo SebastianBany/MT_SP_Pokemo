@@ -6,6 +6,7 @@ const vm = require('node:vm');
 
 const eggScriptPath = path.join(__dirname, '..', 'public', 'javascripts', 'pokemo-egg.js');
 
+// Der Test stellt die Webseite und die Antworten des Servers nach.
 function createEggHarness(balance, response, poolResponse, deferAnimation = false, resetResponse) {
     const elements = new Map();
     function createClassList() {

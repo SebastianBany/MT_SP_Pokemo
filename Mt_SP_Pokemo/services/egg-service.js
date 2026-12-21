@@ -11,7 +11,7 @@ const pokemonApiUrl = 'https://pokeapi.co/api/v2/pokemon/';
 const pokemonCsvUrl = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/';
 const pokemonGoApiUrl = 'https://pogoapi.net/api/v1/';
 
-// Die Chancen sind in Hundertstelprozent angegeben. 6000 von 10000 entsprechen 60 %.
+// 6000 von 10000 möglichen Zufallszahlen ergeben „Common“, also 60 %.
 const hatchRarityOdds = Object.freeze([
     { id: 'common', name: 'Common', chance: 6000, color: '#808080' },
     { id: 'uncommon', name: 'Uncommon', chance: 2500, color: '#4caf50' },
@@ -64,7 +64,7 @@ const pokemonRarityPools = Object.freeze({
     legendary: Object.freeze(['eternatus', 'mewtwo', 'lugia'])
 });
 
-// Die Zuordnungen sind fest. Wir schlagen sie später direkt über den Namen nach.
+// Jedes Pokémon hat genau eine Seltenheit und eine feste Variante.
 const assignmentError = 'Every hatchable Pokémon must have exactly one rarity and variant assignment.';
 function indexPools(pools) {
     const byName = new Map();
@@ -99,6 +99,7 @@ function drawFromOdds(odds, draw) {
         throw new RangeError('The random number must be between 0 and 9999.');
     }
 
+    // Beim Addieren der Chancen entsteht für jede Seltenheit ein eigener Zahlenbereich.
     let limit = 0;
     for (const item of odds) {
         limit += item.chance;
@@ -206,6 +207,7 @@ function buildCatalog(pokemonRows, speciesRows) {
     return { legendary };
 }
 
+// Der gespeicherte Katalog erspart uns nach einem Neustart den erneuten Download.
 async function loadCatalog() {
     const saved = await readJson(catalogFile);
     if (saved !== undefined) {
@@ -269,6 +271,7 @@ async function loadAvailability(variant) {
 
 const pokemonDetailsCache = new Map();
 function getPokemonDetails(id) {
+    // Gleichzeitige Anfragen für dasselbe Pokémon teilen sich einen Download.
     if (!pokemonDetailsCache.has(id)) {
         const request = fetchJson(`${pokemonApiUrl}${id}/`).catch(error => {
             pokemonDetailsCache.delete(id);
@@ -330,6 +333,7 @@ function resetCollection(playerId) {
 function saveHatch(playerId, hatch) {
     return runStoreOperation(async store => {
         const collection = store.players[playerId] || {};
+        // Für den Duplikatbonus zählt die Art, auch wenn die Variante anders ist.
         const sameSpecies = entry => entry.pokemon.speciesId === hatch.pokemon.speciesId;
         const duplicate = Object.values(collection).filter(sameSpecies).length > 0;
         const pointsBonus = duplicate ? getDuplicateBonus(hatch.rarity.id) : 0;
@@ -353,6 +357,7 @@ async function hatchPokemon(playerId) {
     availabilityPromise ??= Promise.all([loadAvailability('Shiny'), loadAvailability('Shadow')]);
     const [shinyIds, shadowIds] = await availabilityPromise;
 
+    // Wir ziehen zuerst die Seltenheit und dann ein Pokémon aus dieser Gruppe.
     const rarity = drawFromOdds(hatchRarityOdds, crypto.randomInt(10000));
     const { entry, name, normal, shiny, poolSize } = await getPokemonForRarity(catalog, rarity.id);
     const { id, speciesId, isLegendary, isDefault } = entry;

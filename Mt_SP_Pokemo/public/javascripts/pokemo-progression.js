@@ -2,6 +2,7 @@
     const storageKey = 'pokemoProgression';
     const pointsToEvolve = 100;
     const maxLevel = 3;
+    // Die drei Werte stehen für Level 1, 2 und 3.
     const xpPerWin = [5, 2, 1];
     const xpPerLoss = [2, 1, 2];
     const levelElement = document.getElementById('profileLevel');
@@ -25,6 +26,7 @@
 
     function render() {
         const { level, xp } = getProgress();
+        // Auf Level 3 können die XP weiter steigen, auch wenn der Balken voll ist.
         const percent = Math.min(xp, pointsToEvolve);
         if (levelElement) levelElement.textContent = `Level ${level}`;
         if (xpProgress) xpProgress.style.width = `${percent}%`;
@@ -72,6 +74,7 @@
             throw new RangeError('The saved Pokemo XP is too large.');
         }
 
+        // Beim Levelwechsel starten die XP wieder bei 0.
         if (progress.xp < 0) {
             progress.level = Math.max(1, level - 1);
             progress.xp = 0;

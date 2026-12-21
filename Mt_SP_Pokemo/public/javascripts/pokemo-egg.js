@@ -121,6 +121,7 @@
         if (box?.open) box.close();
     }
 
+    // Die Bilder sind nur die Vorschau. Der Server zieht das Pokémon.
     function startPokemonRoulette(pool) {
         let timer = null;
         let stopped = false;
@@ -165,6 +166,7 @@
         global.dispatchEvent(new global.Event('pokemo-egg-collection-change'));
     }
 
+    // Die Startseite liest diese Kopie der Sammlung direkt aus dem Browser.
     function saveLocalCopy({ pokemon, rarity, pokemonCount }) {
         const saved = localStorage.getItem(collectionKey);
         const collection = saved ? JSON.parse(saved) : {};
@@ -263,6 +265,7 @@
     }
 
     async function openEgg() {
+        // Ein Doppelklick soll nur ein Ei kaufen.
         if (isOpening) return;
         const balance = global.PokemoPoints.getBalance();
         if (balance < eggCost) {
@@ -306,6 +309,7 @@
             let failure = error instanceof TypeError
                 ? 'Der Spielserver ist nicht erreichbar. Bitte starte ihn neu und versuche es noch einmal.'
                 : error.message || hatchError;
+            // Wenn die Ziehung fehlschlägt, bekommt der Spieler seine Punkte zurück.
             if (charged) {
                 try {
                     addPoints(eggCost);

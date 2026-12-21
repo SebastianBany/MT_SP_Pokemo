@@ -12,6 +12,7 @@
 
     async function load(url) {
         const controller = new AbortController();
+        // Nach acht Sekunden brechen wir die Anfrage ab, damit die Seite nicht endlos wartet.
         const timeout = global.setTimeout(() => controller.abort(), 8000);
         try {
             const response = await fetch(url, { signal: controller.signal });
@@ -24,10 +25,11 @@
         }
     }
 
-    // Gleichzeitige Aufrufe teilen sich die Anfrage. Nach Fehlern erneut versuchen.
+    // Profil und Spiel können dieselbe Anfrage nutzen, auch wenn sie noch läuft.
     function request(url) {
         if (!cache.has(url)) {
             const pending = load(url).catch((error) => {
+                // Beim nächsten Aufruf soll die Seite es erneut versuchen können.
                 cache.delete(url);
                 throw error;
             });

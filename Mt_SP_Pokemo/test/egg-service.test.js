@@ -172,6 +172,7 @@ test('Duplicate hatches award 500 points at every rarity', () => {
 test('A seeded simulation of 100,000 hatches follows the configured rarity chances', () => {
     const total = 100000;
     const rarityCounts = {};
+    // Der feste Startwert liefert bei jedem Test dieselben Zufallszahlen.
     let seed = 872341;
 
     function nextDraw() {

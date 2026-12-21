@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 const app = require('../app');
+// Azure gibt den Port vor. Ohne Vorgabe starten wir auf Port 3000.
 const port = process.env.PORT || 3000;
 
 app.listen(port, () => {

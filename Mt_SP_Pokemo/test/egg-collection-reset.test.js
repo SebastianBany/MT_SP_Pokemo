@@ -8,6 +8,7 @@ const test = require('node:test');
 const servicePath = path.join(__dirname, '..', 'services', 'egg-service.js');
 
 test('Resetting a player collection preserves other players', async () => {
+    // Wir nutzen eine eigene Testdatei, damit die echten Sammlungen erhalten bleiben.
     const temporaryDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'pokemo-egg-reset-'));
     const collectionFile = path.join(temporaryDirectory, 'egg-collection.json');
 

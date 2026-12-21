@@ -7,7 +7,7 @@ const { hatchRarityOdds, pokemonRarityPools } = require('./services/egg-service'
 
 const server = express();
 
-// Dieselben Seltenheiten wie beim Ausbrüten für alle Seiten bereitstellen.
+// Die Startseite und die Ei-Auswahl nutzen dieselben Seltenheiten wie die Ziehung.
 const rarityByName = {};
 for (const [rarity, names] of Object.entries(pokemonRarityPools)) {
   for (const name of names) rarityByName[name] = rarity;
@@ -19,13 +19,14 @@ server.locals.eggRarityOdds = hatchRarityOdds.map(rarity => ({
   pokemonCount: pokemonRarityPools[rarity.id].length
 }));
 
-// Middleware
+// Aus dem Ordner public lädt der Browser Bilder, CSS und JavaScript.
 server.use(express.static(path.join(__dirname, 'public')));
 server.use(express.urlencoded({ extended: false }));
 server.use(requestLogger('dev'));
+// Anfragen wie /api/egg/hatch gehen an routes/egg.js.
 server.use('/api/egg', eggRoutes);
 
-// Gemeinsames Layout für die Seiten
+// EJS setzt den Inhalt jeder Seite in das gemeinsame Layout ein.
 server.use(expressLayouts);
 server.set('view engine', 'ejs');
 server.set('views', path.join(__dirname, 'views'));
@@ -36,6 +37,7 @@ function page(view, title, assets = {}) {
 }
 
 server.get('/', page('index', 'Pokemo', { pageCss: '/stylesheets/home.css' }));
+// Aus dem Spielnamen ergeben sich die Adresse und die passenden CSS- und JS-Dateien.
 for (const game of ['Glutox', 'Pokecross']) {
   const name = game.toLowerCase();
   server.get('/' + name, page(name, game, {

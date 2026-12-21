@@ -20,6 +20,7 @@
     }
 
     function getStarterPokemonId() {
+        // Bis zur Auswahl zeigen wir den ersten Starter an, ohne ihn festzulegen.
         return selectedId() ?? starterIds[0];
     }
 
@@ -36,6 +37,7 @@
         notifySelection(id);
     }
 
+    // Nach dem Game Over darf der Spieler wieder einen Starter wählen.
     function reset() {
         global.PokemoProgression.reset();
         localStorage.removeItem(storageKey);
@@ -119,6 +121,7 @@
 
         try {
             if (starters.length !== starterIds.length) {
+                // Wir laden alle drei Starter gleichzeitig und zeigen sie zusammen an.
                 starters = await Promise.all(starterIds.map((id) => PokeAPI.getPokemon(id)));
             }
             renderStarters();

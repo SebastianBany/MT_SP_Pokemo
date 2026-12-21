@@ -92,6 +92,7 @@
         element('achievementsCount').textContent = `${count} von ${achievements.length} freigeschaltet`;
     }
 
+    // Bei mehreren neuen Abzeichen zeigen wir die Hinweise nacheinander an.
     function showNextToast() {
         if (!toast?.hidden || !toastQueue.length) return;
         const item = toastQueue.shift();
@@ -107,6 +108,7 @@
     // Pro Abzeichen nur die erste Freischaltung speichern und anzeigen.
     function unlock(data, ids, counterChanged = false) {
         const earned = ids.filter((id) => !Object.hasOwn(data.unlocked, id));
+        // Den Glutox-Zähler speichern wir auch ohne neues Abzeichen.
         if (!earned.length && !counterChanged) return;
         for (const id of earned) data.unlocked[id] = new Date().toISOString();
         global.localStorage.setItem(storageKey, JSON.stringify(data));

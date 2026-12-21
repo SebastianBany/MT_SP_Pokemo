@@ -127,6 +127,7 @@
 
 .legendary-enclosure-field {
   position: relative; display: grid; place-content: start;
+  /* Bei weniger Platz rutschen die Karten in die nächste Reihe. */
   grid-template-columns: repeat(auto-fill, 7rem);
   grid-auto-rows: 5rem; gap: 0.55rem; min-height: 18rem;
   padding: 1rem; border: 7px ridge #76502b; border-radius: inherit;

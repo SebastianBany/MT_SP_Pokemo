@@ -267,6 +267,7 @@ footer a:hover { text-decoration: underline; }
   .drawer[open], .achievement-toast, .egg-animation.is-spinning,
   .egg-result-area, .egg-pokemon-image.variant-rainbow { animation: none; }
 
+  /* Am Ende dieser Animation färbt JavaScript den Rahmen passend zur Seltenheit. */
   .egg-pokemon-image.is-revealing {
     --start-scale: 1.08;
     --overshoot-scale: 0.98;

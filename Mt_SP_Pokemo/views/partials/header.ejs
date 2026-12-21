@@ -97,6 +97,7 @@
 		if (title) title.textContent = name ? name + ', willkommen bei Pokemo' : 'Willkommen bei Pokemo';
 	}
 
+	// Erst wenn die Seite geladen ist, können wir den Namen in die Begrüßung einsetzen.
 	document.addEventListener('DOMContentLoaded', updateWelcomeTitle);
 	usernameInput.addEventListener('input', () => {
 		localStorage.setItem('username', usernameInput.value);

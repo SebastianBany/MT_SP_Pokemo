@@ -6,6 +6,7 @@ const router = express.Router();
 const cookieName = 'pokemoEggPlayer';
 const cookieMaxAge = 60 * 60 * 24 * 365;
 
+// Über die ID im Cookie findet der Server die Sammlung auch ohne Anmeldung.
 function getPlayerId(req, res) {
     const cookie = (req.headers.cookie || '').split(';')
         .map(part => part.trim())
@@ -44,6 +45,7 @@ router.get('/collection', handle(
     async (req, res) => res.json(await eggs.getCollection(getPlayerId(req, res)))
 ));
 
+// Beim Ausbrüten und Zurücksetzen muss der Browser die Aktion im Header angeben.
 router.post('/hatch', handle(
     'The Pokémon egg could not be hatched.',
     'Das Ei konnte gerade nicht ausgebrütet werden. Bitte versuche es später erneut.',

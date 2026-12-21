@@ -38,6 +38,7 @@
         points.textContent = earnedPoints.toLocaleString('de-DE', { maximumFractionDigits: 1 });
     }
 
+    // Die Statistik zählt alle verdienten Punkte, auch wenn man sie später ausgibt.
     function completeRound(roundWon, earnedPoints) {
         if (typeof roundWon !== 'boolean') {
             throw new TypeError('The round result must be a boolean.');
@@ -47,7 +48,6 @@
         }
 
         const stats = getStats();
-        // Siege können die Anzahl der gespielten Runden nie überschreiten.
         if (stats.playedRounds === Number.MAX_SAFE_INTEGER) {
             throw new RangeError('The saved Pokemo round statistics are too large.');
         }
@@ -57,6 +57,7 @@
         stats.earnedPoints = Math.round((stats.earnedPoints + earnedPoints) * 10) / 10;
         global.localStorage.setItem(storageKey, JSON.stringify(stats));
         render();
+        // Nach jeder Runde prüfen wir, ob das Abzeichen „Stammspieler“ fällig ist.
         global.dispatchEvent(new CustomEvent('pokemo-stats-change'));
     }
 

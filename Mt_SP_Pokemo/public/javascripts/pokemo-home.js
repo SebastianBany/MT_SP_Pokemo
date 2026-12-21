@@ -63,6 +63,7 @@
         let fallback = getImageUrl(pokemon.normalImage, sprite);
         if (fallback === source) fallback = source === sprite ? artwork : sprite;
 
+        // Falls das Bild fehlt, versuchen wir es einmal mit dem Ersatzbild.
         image.onerror = () => {
             if (fallback) {
                 image.src = fallback;
@@ -75,6 +76,7 @@
         image.src = source;
         card.appendChild(image);
 
+        // Doppelte Pokémon teilen sich eine Karte mit einem Zähler.
         if (Number.isSafeInteger(pokemon.count) && pokemon.count > 1) {
             const badge = document.createElement('span');
             badge.className = 'legendary-display-count';

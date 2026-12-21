@@ -8,6 +8,7 @@
     <% if (typeof pageCss !== 'undefined') { %>
     <link rel="stylesheet" href="<%= pageCss %>">
     <% } %>
+    <%# Impressum und Datenschutz laden keine Spielskripte und zeigen kein Profil. %>
     <% const infoPage = title === 'Datenschutz' || title === 'Impressum'; %>
     <% if (!infoPage) { %>
     <script src="/javascripts/pokemo-points.js" defer></script>
