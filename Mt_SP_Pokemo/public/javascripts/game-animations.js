@@ -33,7 +33,7 @@
         }, onComplete);
     }
 
-    // Shares the stake balance with an all-in button.
+    // „All-in“ trägt das gesamte Guthaben als Einsatz ein.
     function bindAllInButton(button, stakeInput, getBalance, onStakeChange) {
         button.addEventListener('click', () => {
             const maximumStake = Math.floor(getBalance());
@@ -46,7 +46,7 @@
         });
     }
 
-    // Reveals the shared game-over overlay and focuses its restart action.
+    // Zeigt oder verbirgt das Fenster zum Spielende. Beim Öffnen erhält der Neustartknopf den Fokus.
     function setGameOverVisible(overlay, visible, focusTarget) {
         if (overlay.hidden === !visible) {
             return;

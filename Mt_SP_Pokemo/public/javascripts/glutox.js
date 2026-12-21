@@ -52,7 +52,7 @@
     let transitionTimer = null;
     let roundRecorded = true;
 
-    // Used by the interface and payout to calculate the multiplier per row.
+    // Anzeige und Auszahlung verwenden für jede Reihe denselben Multiplikator.
     function multiplierFor(level) {
         if (level <= 0) {
             return 1;
@@ -61,26 +61,26 @@
         return 1.04 * Math.pow(20 / 1.04, (level - 1) / (rowCount - 1));
     }
 
-    // Interpolates the survival chance from the first to the final row.
+    // Die Chance auf eine sichere Landung sinkt von Reihe zu Reihe gleichmäßig.
     function survivalChanceFor(row) {
         const progress = row / (rowCount - 1);
         return firstRowSurvivalChance
             + (lastRowSurvivalChance - firstRowSurvivalChance) * progress;
     }
 
-    // Keeps multiplier labels short on buttons and the board.
+    // Zeigt den Multiplikator mit höchstens zwei Nachkommastellen an.
     function formatMultiplier(level) {
         return Number(multiplierFor(level).toFixed(2)).toString();
     }
 
-    // Reads and validates the stake from the bet dialog.
+    // Erlaubt Zehnerschritte oder bei „All-in“ das gesamte Guthaben.
     function stakeForRound(balance) {
         const stake = stakeInput.valueAsNumber;
         return Number.isSafeInteger(stake) && stake > 0
             && (stake % 10 === 0 || (allInSelected && stake === balance)) ? stake : null;
     }
 
-    // Updates buttons, available points, multipliers, and round state.
+    // Passt die Schaltflächen und Anzeigen an den aktuellen Spielstand an.
     function updateInterface() {
         const isPlaying = gameState === 'playing';
         const isRoundActive = isPlaying || gameState === 'jumping' || gameState === 'losing'
@@ -130,7 +130,7 @@
         });
     }
 
-    // Gets available sprite URLs from the PokéAPI response.
+    // Sucht in der Antwort der PokéAPI nach Bildern für das Pokémon.
     function spriteUrlsFor(pokemon) {
         const sprites = pokemon && pokemon.sprites;
         const artwork = sprites && sprites.other && sprites.other['official-artwork'];
@@ -140,7 +140,7 @@
         ].filter(Boolean);
     }
 
-    // Tries the sprite URLs in order and rejects if none can be loaded.
+    // Wenn ein Bild nicht lädt, probieren wir die nächste Adresse.
     function loadSprite(urls, index) {
         if (index >= urls.length) {
             return Promise.reject(new Error('No usable Pokemo image was returned by PokéAPI.'));
@@ -166,7 +166,7 @@
         });
     }
 
-    // Allows play to continue without a sprite when loading fails.
+    // Wenn kein Bild lädt, läuft das Spiel ohne Pokémon-Bild weiter.
     function handlePokemonSpriteError(error) {
         console.warn('Glutox could not load the Pokemo image; the game will continue without it.', error);
         pokemonImageLoaded = true;
@@ -180,7 +180,7 @@
         updateInterface();
     }
 
-    // Loads the selected starter when the game opens or the profile changes.
+    // Lädt das aktuelle Pokémon beim Spielstart und bei Änderungen im Profil.
     function loadPokemon() {
         gameState = 'loading';
         pokemonImageLoaded = false;
@@ -205,7 +205,7 @@
             .catch(handlePokemonSpriteError);
     }
 
-    // Places the Pokémon over a tile or on the start line.
+    // Setzt das Pokémon in die Mitte des Feldes oder auf die Startlinie.
     function positionPokemon(tile) {
         const boardRect = board.getBoundingClientRect();
         const target = tile || board.querySelector('.glutox-start-line');
@@ -221,7 +221,7 @@
         });
     }
 
-    // Clears old highlights and prepares a fresh board.
+    // Entfernt die Markierungen und setzt das Pokémon zurück auf die Startlinie.
     function resetBoard() {
         clearTileHighlights();
         currentLevel = 0;
@@ -232,7 +232,7 @@
         positionPokemon(null);
     }
 
-    // Adds the winnings to the balance and animates the payout overlay.
+    // Schreibt den Gewinn gut und zählt die Auszahlung auf dem Bildschirm hoch.
     function runPayout(state, message) {
         const amount = Math.round(currentStake * multiplierFor(currentLevel) * 10) / 10;
         const multiplier = formatMultiplier(currentLevel);
@@ -257,7 +257,7 @@
         });
     }
 
-    // Checks a selected field, then advances the player or starts a fall.
+    // Prüft die Feldwahl und entscheidet per Zufall, ob das Pokémon sicher landet.
     function chooseTile(tile) {
         if (gameState !== 'playing') {
             return;
@@ -318,7 +318,7 @@
         }, jumpAnimationDuration);
     }
 
-    // Validates and deducts the stake, then starts a new round.
+    // Prüft den Einsatz und zieht ihn zu Beginn der Runde vom Guthaben ab.
     function startGame() {
         if (!pokemonImageLoaded) {
             return;
@@ -355,7 +355,7 @@
         return false;
     }
 
-    // Pays out the current multiplier when the player cashes out.
+    // Beim Aussteigen zählt der Multiplikator der erreichten Reihe.
     function exitGame() {
         if (gameState !== 'playing') {
             return;
@@ -363,7 +363,7 @@
         runPayout('cashed-out', `Du zahlst mit x${formatMultiplier(currentLevel)} aus.`);
     }
 
-    // Resets the profile and balance after the last points are lost.
+    // Wenn alle Punkte weg sind, werden Profil und Guthaben zurückgesetzt.
     function enterGameOver() {
         gameState = 'game-over';
         gameOverOverlay.classList.add('glutox-final-loss');

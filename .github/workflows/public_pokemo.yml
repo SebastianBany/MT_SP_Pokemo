@@ -1,5 +1,5 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
+# Anleitung zur Bereitstellung von Web-Apps auf Azure unter https://github.com/Azure/webapps-deploy
+# Weitere GitHub-Aktionen für Azure unter https://github.com/Azure/actions
 
 name: Build and deploy Node.js app to Azure Web App - Pokemo
 
@@ -13,7 +13,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read #This is required for actions/checkout
+      contents: read # Erlaubt actions/checkout, den Projektcode zu lesen.
 
     steps:
       - uses: actions/checkout@v4
@@ -40,8 +40,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
+      id-token: write # Erlaubt das Anfordern eines JWT für die Anmeldung bei Azure.
+      contents: read # Erlaubt actions/checkout, den Projektcode zu lesen.
 
     steps:
       - name: Download artifact from build job

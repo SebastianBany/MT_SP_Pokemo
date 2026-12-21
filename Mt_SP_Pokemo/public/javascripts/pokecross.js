@@ -56,7 +56,7 @@
     let currentStake = 0;
     let roundRecorded = true;
 
-    // Used for field labels and payouts to calculate the reward multiplier.
+    // Der Multiplikator eines Feldes bestimmt die Höhe der Auszahlung.
     function multiplierFor(jump) {
         if (jump <= 0) {
             return 1;
@@ -65,7 +65,7 @@
         return Math.pow(circleCount, (jump - 1) / (circleCount - 1));
     }
 
-    // Called after each jump; squaring progress makes the early jumps easier.
+    // Durch das Quadrieren sinkt die Chance auf eine sichere Landung anfangs nur langsam.
     function survivalChanceFor(jump) {
         const progress = (jump - 1) / (circleCount - 1);
         const easedProgress = progress * progress;
@@ -73,19 +73,19 @@
             * Math.pow(lastJumpSurvivalChance / firstJumpSurvivalChance, easedProgress);
     }
 
-    // Formats multipliers for the canvas and game controls.
+    // Zeigt den Multiplikator mit höchstens zwei Nachkommastellen an.
     function formatMultiplier(jump) {
         return Number(multiplierFor(jump).toFixed(2)).toString();
     }
 
-    // Reads and validates the stake entered before a round.
+    // Erlaubt Zehnerschritte oder bei „All-in“ das gesamte Guthaben.
     function stakeForRound(balance) {
         const stake = stakeInput.valueAsNumber;
         return Number.isSafeInteger(stake) && stake > 0
             && (stake % 10 === 0 || (allInSelected && stake === balance)) ? stake : null;
     }
 
-    // Calculates canvas dimensions and spacing for the current viewport.
+    // Berechnet Größe und Abstände der Kreise passend zur Breite des Spielfelds.
     function getLayout() {
         const viewportWidth = canvasContainer.clientWidth;
         const height = canvasContainer.clientHeight;
@@ -107,18 +107,18 @@
         };
     }
 
-    // Maps a jump number to its horizontal canvas position.
+    // Berechnet aus der Sprungnummer die Position auf der waagerechten Achse.
     function xForPosition(jump, layout) {
         return layout.margin + jump * layout.spacing;
     }
 
-    // Draws the canvas background before the track and Pokémon.
+    // Zeichnet zuerst den Hintergrund des Spielfelds.
     function drawBackground(layout) {
         context.fillStyle = '#f3edcf';
         context.fillRect(0, 0, layout.width, layout.height);
     }
 
-    // Draws the start-to-finish path behind the jump circles.
+    // Zeichnet den Weg von der Startlinie bis zum Ziel hinter den Kreisen.
     function drawTrack(layout) {
         context.save();
         context.beginPath();
@@ -143,7 +143,7 @@
         context.restore();
     }
 
-    // Draws each multiplier circle and reveals passed or failed jumps.
+    // Zeigt den Multiplikator in jedem Kreis und markiert gelungene und misslungene Sprünge.
     function drawCircles(layout) {
         const revealFailedCircle = gameState !== 'playing' && failedJump !== null;
 
@@ -196,7 +196,7 @@
         }
     }
 
-    // Draws the Pokémon sprite and its jump or fall position.
+    // Zeichnet das Pokémon an seiner aktuellen Position beim Sprung oder Fall.
     function drawPokemon(x, layout, jumpHeight, fallProgress) {
         const groundY = layout.centerY - layout.radius - 3;
         const spriteHeight = Math.min(132, layout.height * 0.34);
@@ -243,7 +243,7 @@
         context.restore();
     }
 
-    // Redraws the complete game scene for the current animation frame.
+    // Zeichnet das gesamte Spielfeld für jedes Bild der Animation neu.
     function draw() {
         const layout = getLayout();
         context.clearRect(0, 0, layout.width, layout.height);
@@ -269,7 +269,7 @@
         drawPokemon(playerX, layout, jumpHeight, fallProgress);
     }
 
-    // Resizes the canvas for the viewport and device pixel ratio.
+    // Passt die Zeichenfläche an die Fenstergröße und die Pixeldichte des Bildschirms an.
     function resizeCanvas() {
         const layout = getLayout();
         const pixelRatio = window.devicePixelRatio || 1;
@@ -280,7 +280,7 @@
         draw();
     }
 
-    // Updates buttons, balance, status text, and the round indicator.
+    // Passt die Schaltflächen und Anzeigen an den aktuellen Spielstand an.
     function updateInterface() {
         const isPlaying = gameState === 'playing';
         const isRoundActive = isPlaying || gameState === 'losing' || gameState === 'cashing-out'
@@ -327,7 +327,7 @@
         gameStateLabel.dataset.state = gameState;
     }
 
-    // Gets available sprite URLs from the PokéAPI response.
+    // Sucht in der Antwort der PokéAPI nach Bildern für das Pokémon.
     function spriteUrlsFor(pokemon) {
         const sprites = pokemon && pokemon.sprites;
         const artwork = sprites && sprites.other && sprites.other['official-artwork'];
@@ -337,7 +337,7 @@
         ].filter(Boolean);
     }
 
-    // Tries the sprite URLs in order and rejects if none can be loaded.
+    // Wenn ein Bild nicht lädt, probieren wir die nächste Adresse.
     function loadSprite(urls, index) {
         if (index >= urls.length) {
             return Promise.reject(new Error('No usable Pokemo image was returned by PokeAPI.'));
@@ -363,7 +363,7 @@
         });
     }
 
-    // Lets the round continue with a placeholder if sprite loading fails.
+    // Wenn das Bild fehlt, zeigt das Spiel einen Kreis als Platzhalter.
     function handlePokemonSpriteError(error) {
         console.warn('Pokecross could not load the Pokemo image; the game will continue without it.', error);
         pokemonReady = true;
@@ -378,7 +378,7 @@
         draw();
     }
 
-    // Loads the selected starter when the game opens or the profile changes.
+    // Lädt das aktuelle Pokémon beim Spielstart und bei Änderungen im Profil.
     function loadPokemon() {
         gameState = 'loading';
         pokemonReady = false;
@@ -404,7 +404,7 @@
             .catch(handlePokemonSpriteError);
     }
 
-    // Validates the stake, deducts it, and starts a fresh round.
+    // Prüft den Einsatz und zieht ihn zu Beginn der Runde vom Guthaben ab.
     function startGame() {
         if (!pokemonReady) {
             return;
@@ -433,7 +433,7 @@
         draw();
     }
 
-    // Resolves a completed jump and starts the loss animation when needed.
+    // Nach dem Sprung entscheidet der Zufall, ob das Pokémon landet oder abstürzt.
     function finishJump(nextPosition) {
         position = nextPosition;
         animation = null;
@@ -457,7 +457,7 @@
         draw();
     }
 
-    // Animates the Pokémon falling after an unsafe jump.
+    // Zeigt den Absturz und wertet die Runde als verloren.
     function animateFall() {
         fallAnimation = {
             progress: 0
@@ -481,7 +481,7 @@
         });
     }
 
-    // Animates one jump, then passes its result to finishJump().
+    // Zeigt den Sprung und ruft danach finishJump() für die Landung auf.
     function animateJump(nextPosition) {
         animation = {
             from: position,
@@ -498,7 +498,7 @@
         });
     }
 
-    // Handles the Cross button and starts the next jump.
+    // Startet den nächsten Sprung erst, wenn der vorherige beendet ist.
     function cross() {
         if (gameState !== 'playing' || animation || position >= circleCount) {
             return;
@@ -506,7 +506,7 @@
         animateJump(position + 1);
     }
 
-    // Pays out the current multiplier when the player exits or reaches the goal.
+    // Beim Ausstieg oder im Ziel wird der Gewinn für das erreichte Feld ausgezahlt.
     function exitGame() {
         if (gameState !== 'playing' || animation) {
             return;
@@ -537,7 +537,7 @@
         return false;
     }
 
-    // Counts up the payout display and finishes the cash-out state.
+    // Zählt die Auszahlung hoch und speichert danach das Rundenergebnis.
     function animatePayout(payout, multiplier, hasWon) {
         window.PokemoAnimations.animatePayout(payoutAmount, payout, () => {
             gameState = 'cashed-out';
